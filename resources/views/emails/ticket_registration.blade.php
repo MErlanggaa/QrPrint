@@ -199,7 +199,7 @@
     <div class="container">
         <!-- 1. Official Header Banner (Same Artwork as Registration Page) -->
         <div class="banner-header">
-            <img src="{{ asset('images/badge_header.png') }}"
+            <img src="{{ $headerImgSrc }}"
                  alt="SNMIP 2026 Header Banner">
         </div>
 
@@ -269,7 +269,7 @@
 
         <!-- 4. Official Co-Host & Sponsor Footer (Same Artwork as ID Card) -->
         <div class="banner-footer">
-            <img src="{{ asset('images/badge_footer.png') }}"
+            <img src="{{ $footerImgSrc }}"
                  alt="Host & Co-Host Logos">
         </div>
 

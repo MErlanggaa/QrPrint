@@ -1,0 +1,45 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: snmip_qrprint_app
+    ports:
+      - "8000:80"
+    env_file:
+      - .env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-qrprint}
+      DB_USERNAME: ${DB_USERNAME:-qrprint}
+      DB_PASSWORD: ${DB_PASSWORD:-qrprint_secret}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./storage:/var/www/html/storage
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: snmip_qrprint_mysql
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-qrprint}
+      MYSQL_USER: ${DB_USERNAME:-qrprint}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-qrprint_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_secret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

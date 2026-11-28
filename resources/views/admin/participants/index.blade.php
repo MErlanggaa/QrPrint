@@ -544,7 +544,7 @@
             </button>
         </div>
 
-        <form id="resendTicketForm" action="" method="POST" class="space-y-3.5 text-xs">
+        <form id="resendTicketForm" action="" method="POST" onsubmit="handleResendSubmit()" class="space-y-3.5 text-xs">
             @csrf
 
             <!-- Guest Info Box -->
@@ -570,16 +570,27 @@
                 </div>
             </div>
 
+            <!-- Animated Loading Progress Bar (Shown During SMTP Send) -->
+            <div id="resendLoadingBar" class="hidden space-y-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+                <div class="flex items-center justify-between text-[11px] font-bold text-emerald-800">
+                    <span><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim E-Tiket & Barcode via Gmail SMTP...</span>
+                    <span class="animate-pulse">Mohon Tunggu</span>
+                </div>
+                <div class="w-full bg-emerald-200 rounded-full h-1.5 overflow-hidden">
+                    <div class="bg-emerald-600 h-1.5 rounded-full animate-[pulse_1s_ease-in-out_infinite] w-full"></div>
+                </div>
+            </div>
+
             <div class="p-2.5 rounded bg-blue-50 border border-blue-200 text-[11px] text-blue-900 leading-relaxed">
                 <i class="fa-solid fa-circle-info mr-1 text-blue-600"></i>
                 E-tiket resmi berisikan <strong>Barcode & QR Code</strong> serta jadwal acara SNMIP 2026 akan langsung dikirimkan ke inbox Gmail tersebut.
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
-                <button type="button" onclick="closeResendModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200 transition">
+                <button type="button" id="resendCancelBtn" onclick="closeResendModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200 transition">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition flex items-center shadow-xs">
+                <button type="submit" id="resendSubmitBtn" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition flex items-center shadow-xs cursor-pointer">
                     <i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Barcode Sekarang
                 </button>
             </div>
@@ -594,7 +605,19 @@
         document.getElementById('resendGuestName').textContent = p.name;
         document.getElementById('resendTicketCode').textContent = p.ticket_code;
         document.getElementById('resendEmailInput').value = p.email || '';
+        document.getElementById('resendLoadingBar').classList.add('hidden');
+        const btn = document.getElementById('resendSubmitBtn');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Barcode Sekarang';
         document.getElementById('resendTicketModal').classList.remove('hidden');
+    }
+
+    function handleResendSubmit() {
+        document.getElementById('resendLoadingBar').classList.remove('hidden');
+        const btn = document.getElementById('resendSubmitBtn');
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
     }
 
     function closeResendModal() {

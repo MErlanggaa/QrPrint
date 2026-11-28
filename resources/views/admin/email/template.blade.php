@@ -167,19 +167,40 @@
                 </div>
 
                 <!-- Test Email Form -->
-                <form action="{{ route('admin.events.email.test', $event) }}" method="POST" class="pt-2">
+                <form action="{{ route('admin.events.email.test', $event) }}" method="POST" onsubmit="handleTestMailSubmit()" class="pt-2 space-y-2.5">
                     @csrf
-                    <label class="block font-bold text-slate-700 text-xs mb-1.5">
+                    <label class="block font-bold text-slate-700 text-xs">
                         <i class="fa-solid fa-paper-plane text-blue-600 mr-1"></i> Uji Coba Pengiriman Barcode E-Tiket ke Email Anda:
                     </label>
                     <div class="flex gap-2 text-xs">
                         <input type="email" name="test_email" required placeholder="Masukkan email Gmail Anda..."
                             class="flex-1 px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-[#0f2b5c]">
-                        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition flex items-center shrink-0">
+                        <button type="submit" id="testMailBtn" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition flex items-center shrink-0 cursor-pointer">
                             <i class="fa-solid fa-envelope mr-1.5"></i> Kirim Email Uji Coba
                         </button>
                     </div>
+
+                    <!-- Loading Bar -->
+                    <div id="testMailLoading" class="hidden space-y-1.5 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
+                        <div class="flex items-center justify-between">
+                            <span><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menghubungkan ke smtp.gmail.com & mengirim email...</span>
+                            <span class="animate-pulse">Mohon Tunggu</span>
+                        </div>
+                        <div class="w-full bg-emerald-200 rounded-full h-1.5 overflow-hidden">
+                            <div class="bg-emerald-600 h-1.5 rounded-full animate-pulse w-full"></div>
+                        </div>
+                    </div>
                 </form>
+
+                <script>
+                    function handleTestMailSubmit() {
+                        document.getElementById('testMailLoading').classList.remove('hidden');
+                        const btn = document.getElementById('testMailBtn');
+                        btn.disabled = true;
+                        btn.classList.add('opacity-75', 'cursor-not-allowed');
+                        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
+                    }
+                </script>
 
                 <!-- Panduan Singkat SMTP -->
                 <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5 leading-relaxed">
