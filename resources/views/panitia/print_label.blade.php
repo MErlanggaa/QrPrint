@@ -3,248 +3,298 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Badge - {{ $participant->name }}</title>
-    <!-- QRCode.js CDN for Barcode Kotak / QR -->
+    <title>Stiker Badge (80x40mm) - {{ $participant->name }}</title>
+    <!-- QRCode.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
     <style>
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f1f5f9;
-            color: #000000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #334155;
             display: flex;
+            flex-direction: column;
             justify-content: center;
-            align-items: flex-start;
+            align-items: center;
+            min-height: 100vh;
             padding: 20px;
         }
 
-        /* Label Container Dimension (Thermal 58mm or 80mm) */
-        .thermal-label {
-            width: {{ $config['label_width_mm'] == 80 ? '76mm' : '54mm' }};
+        /* 80mm x 40mm Thermal Sticker (Clean, No Event Title) */
+        .thermal-sticker {
+            width: 80mm;
+            height: 40mm;
             background: #ffffff;
-            border: 1px dashed #cbd5e1;
-            padding: 4mm 3mm;
-            text-align: {{ $config['alignment'] ?? 'center' }};
-            page-break-inside: avoid;
-            margin: 0 auto;
+            padding: 3.5mm 4mm;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            border: 1px dashed #94a3b8;
+            border-radius: 1mm;
         }
 
-        .header-title {
-            font-size: {{ $config['font_size'] === 'large' ? '12pt' : ($config['font_size'] === 'small' ? '9pt' : '10.5pt') }};
-            font-weight: 800;
-            text-transform: uppercase;
-            line-height: 1.2;
-            margin-bottom: 2px;
-        }
-
-        .sub-header {
-            font-size: 7.5pt;
-            font-weight: 600;
-            color: #333333;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            border-bottom: 1px solid #000000;
-            padding-bottom: 2mm;
-            margin-bottom: 2mm;
+        /* Sisi Kiri: Nama, Asal Kampus, Status / Role */
+        .left-content {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-right: 2.5mm;
+            overflow: hidden;
         }
 
         .participant-name {
-            font-size: {{ $config['font_size'] === 'large' ? '15pt' : ($config['font_size'] === 'small' ? '11pt' : '13pt') }};
             font-weight: 900;
-            line-height: 1.2;
-            margin: 2mm 0 1mm 0;
+            color: #000000;
             text-transform: uppercase;
-            word-wrap: break-word;
+            line-height: 1.15;
+            letter-spacing: -0.2px;
+            word-break: break-word;
+            overflow-wrap: break-word;
         }
 
-        .custom-info {
-            font-size: 9pt;
-            font-weight: 700;
-            color: #111111;
-            margin-bottom: 2mm;
+        .participant-campus {
+            font-weight: 800;
+            color: #1e293b;
             text-transform: uppercase;
+            line-height: 1.15;
+            margin-top: 1mm;
+            word-break: break-word;
+            overflow-wrap: break-word;
         }
 
-        .barcode-wrapper {
-            margin: 2.5mm 0;
+        .role-badge-row {
+            display: flex;
+            align-items: center;
+            gap: 1.5mm;
+            margin-top: 1.5mm;
+        }
+
+        .participant-role {
+            font-size: 3.8mm;
+            font-weight: 900;
+            color: #000000;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Pojok Kanan: Barcode / QR Code Kecil */
+        .right-corner-barcode {
+            width: 17mm;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
         }
 
-        .barcode-wrapper img, .barcode-wrapper canvas {
-            display: block;
-            margin: 0 auto;
-        }
-
-        .barcode-text {
-            font-family: monospace;
-            font-weight: 800;
-            font-size: 8pt;
-            margin-top: 1.5mm;
-            letter-spacing: 1px;
-            color: #000;
-        }
-
-        .timestamp-info {
-            font-size: 6.5pt;
-            color: #444444;
-            margin-top: 1.5mm;
-        }
-
-        .footer-note {
-            font-size: 6.5pt;
-            font-style: italic;
-            border-top: 1px dashed #000000;
-            padding-top: 1.5mm;
-            margin-top: 2mm;
-            line-height: 1.2;
-        }
-
-        .no-print-toolbar {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #1e293b;
-            padding: 10px 18px;
-            border-radius: 9999px;
+        .small-qr-box {
+            width: 15mm;
+            height: 15mm;
             display: flex;
-            gap: 12px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-            z-index: 1000;
+            align-items: center;
+            justify-content: center;
         }
 
-        .toolbar-btn {
+        .small-qr-box img, .small-qr-box canvas {
+            width: 15mm !important;
+            height: 15mm !important;
+            display: block;
+        }
+
+        .barcode-number-text {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 1.8mm;
+            font-weight: 900;
+            color: #000000;
+            margin-top: 0.5mm;
+            letter-spacing: 0.3px;
+            text-align: center;
+        }
+
+        /* Screen Preview Controls */
+        .screen-toolbar {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn-print {
             background: #2563eb;
             color: #ffffff;
             border: none;
             padding: 8px 16px;
-            border-radius: 9999px;
+            border-radius: 6px;
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
             text-decoration: none;
-            display: inline-flex;
-            align-items: center;
         }
-        .toolbar-btn.close-btn {
-            background: #475569;
+        .btn-print:hover {
+            background: #1d4ed8;
+        }
+        .btn-close {
+            background: #64748b;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
         }
 
-        /* Pure Print Styles for Blueprint Thermal Printers */
+        .dimension-info {
+            color: #cbd5e1;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+
+        /* Print Media Styles (80mm x 40mm) */
         @media print {
-            body {
+            @page {
+                size: 80mm 40mm;
+                margin: 0;
+            }
+
+            html, body {
                 background: #ffffff !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                width: 80mm !important;
+                height: 40mm !important;
+                min-height: 40mm !important;
+                overflow: hidden !important;
             }
 
-            .thermal-label {
-                width: 100% !important;
+            .thermal-sticker {
+                width: 80mm !important;
+                height: 40mm !important;
                 border: none !important;
-                padding: 2mm 1mm !important;
-                margin: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 3.5mm 4mm !important;
+                page-break-inside: avoid;
             }
 
-            .no-print-toolbar {
+            .screen-toolbar, .dimension-info {
                 display: none !important;
-            }
-
-            @page {
-                size: auto;
-                margin: 0;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- Printable Thermal Badge Body -->
-    <div class="thermal-label" id="labelCard">
-        <!-- Header / Event Name -->
-        <div class="header-title">
-            {{ $config['header_title'] ?? $event->title }}
-        </div>
+@php
+    $nameLen = mb_strlen($participant->name);
+    $nameSize = '4.6mm';
+    if ($nameLen > 40) {
+        $nameSize = '2.7mm';
+    } elseif ($nameLen > 28) {
+        $nameSize = '3.3mm';
+    } elseif ($nameLen > 20) {
+        $nameSize = '3.9mm';
+    }
 
-        @if(!empty($config['sub_header']))
-            <div class="sub-header">
-                {{ $config['sub_header'] }}
-            </div>
-        @endif
+    $campusLen = mb_strlen($campus);
+    $campusSize = '3.1mm';
+    if ($campusLen > 40) {
+        $campusSize = '2.2mm';
+    } elseif ($campusLen > 28) {
+        $campusSize = '2.6mm';
+    } elseif ($campusLen > 20) {
+        $campusSize = '2.8mm';
+    }
+@endphp
 
-        <!-- Participant Name -->
-        @if(!empty($config['show_participant_name']))
-            <div class="participant-name">
+    <!-- 80mm x 40mm Thermal Label Sticker -->
+    <div class="thermal-sticker" id="stickerPrintArea">
+        <!-- Kiri: Nama, Asal Kampus, Status / Role (Auto-Fit Tanpa Titik-Titik) -->
+        <div class="left-content" id="leftContentBox">
+            <div class="participant-name" id="nameBox" style="font-size: {{ $nameSize }};" title="{{ $participant->name }}">
                 {{ $participant->name }}
             </div>
-        @endif
-
-        <!-- Dynamic Custom Field (e.g., Prodi / Affiliation) -->
-        @if(!empty($customFieldValue) && $customFieldValue !== '-')
-            <div class="custom-info">
-                {{ $customFieldValue }}
+            <div class="participant-campus" id="campusBox" style="font-size: {{ $campusSize }};" title="{{ $campus }}">
+                {{ $campus }}
             </div>
-        @endif
-
-        <!-- Barcode Kotak (QR Code 2D untuk Scan Absensi Ruangan) -->
-        @if(!empty($config['show_barcode']))
-            <div class="barcode-wrapper">
-                <div id="qrcodeBox" style="display: inline-block; padding: 2px; background: #fff;"></div>
-                <div class="barcode-text">
-                    {{ $participant->barcode_number }}
-                </div>
+            <div class="role-badge-row">
+                <span class="participant-role">{{ $role }}</span>
             </div>
-        @endif
+        </div>
 
-        <!-- Timestamp & Ticket Code -->
-        @if(!empty($config['show_timestamp']))
-            <div class="timestamp-info">
-                Gate 1 Check-In: {{ $participant->venue_checked_in_at ? $participant->venue_checked_in_at->format('d/m/Y H:i:s') : date('d/m/Y H:i:s') }}
-            </div>
-        @endif
-
-        <!-- Footer Instruction -->
-        @if(!empty($config['footer_note']))
-            <div class="footer-note">
-                {{ $config['footer_note'] }}
-            </div>
-        @endif
+        <!-- Pojok Kanan: Barcode / QR Code Kecil -->
+        <div class="right-corner-barcode">
+            <div id="smallQrBox" class="small-qr-box"></div>
+            <div class="barcode-number-text">{{ $participant->barcode_number }}</div>
+        </div>
     </div>
 
-    <!-- Screen Toolbar (Hidden when printing) -->
-    <div class="no-print-toolbar">
-        <button class="toolbar-btn" onclick="window.print()">
-            &#128424; Cetak ke Printer Blueprint
+    <!-- Screen Preview Controls -->
+    <div class="screen-toolbar">
+        <button type="button" onclick="window.print()" class="btn-print">
+            Cetak Stiker Sekarang (80x40mm)
         </button>
-        <button class="toolbar-btn close-btn" onclick="window.close()">
+        <button type="button" onclick="window.close()" class="btn-close">
             Tutup
         </button>
     </div>
 
+    <div class="dimension-info">
+        Ukuran Stiker: <strong>80 mm &times; 40 mm</strong> &bull; Nama, Asal Kampus, Role & Barcode Kecil (Auto-Fit)
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Render Barcode Kotak (QR Code 2D)
-            const qrBox = document.getElementById("qrcodeBox");
+            // Render small crisp QR code in the right corner
+            const qrBox = document.getElementById('smallQrBox');
             if (qrBox) {
-                const qrSize = {{ $config['label_width_mm'] == 80 ? 115 : 92 }};
                 new QRCode(qrBox, {
-                    text: "{{ $participant->barcode_number }}",
-                    width: qrSize,
-                    height: qrSize,
-                    colorDark : "#000000",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.M
+                    text: "{{ $participant->ticket_code }}",
+                    width: 58,
+                    height: 58,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
                 });
             }
 
-            // Auto-trigger print if requested
+            // Dynamic text autofit: shrink font sizes progressively if text causes overflow
+            function autoFit() {
+                const container = document.getElementById('leftContentBox');
+                const nameEl = document.getElementById('nameBox');
+                const campusEl = document.getElementById('campusBox');
+                if (!container || !nameEl) return;
+
+                const maxH = container.clientHeight;
+                let nameFs = parseFloat(window.getComputedStyle(nameEl).fontSize);
+                while (container.scrollHeight > maxH && nameFs > 8) {
+                    nameFs -= 0.5;
+                    nameEl.style.fontSize = nameFs + 'px';
+                }
+
+                if (campusEl) {
+                    let campusFs = parseFloat(window.getComputedStyle(campusEl).fontSize);
+                    while (container.scrollHeight > maxH && campusFs > 7) {
+                        campusFs -= 0.5;
+                        campusEl.style.fontSize = campusFs + 'px';
+                    }
+                }
+            }
+            autoFit();
+
             @if($autoPrint)
                 setTimeout(function() {
                     window.print();

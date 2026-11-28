@@ -10,33 +10,27 @@ class AdminDashboardController extends Controller
 {
     public function index()
     {
-        $eventsCount = Event::count();
+        $activeEvent = Event::where('is_active', true)->first() ?? Event::first();
+        
         $totalRegistered = Participant::count();
-        $totalVenueCheckedIn = Participant::where('status_venue', 'checked_in')->count();
-        $totalAttended = Participant::where('status_attendance', 'present')->count();
+        $totalCompleted = Participant::whereIn('status_venue', ['checked_in', 'selesai'])->count();
+        $totalUnattended = Participant::where('status_venue', 'unattended')->count();
+        $totalMerchandise = Participant::where('merchandise_eligible', true)->count();
+        $totalMerchandiseClaimed = Participant::where('merchandise_claimed', true)->count();
 
         $recentParticipants = Participant::with('event')
             ->latest()
             ->take(8)
             ->get();
 
-        $activeEvents = Event::withCount([
-            'participants',
-            'participants as venue_count' => function ($q) {
-                $q->where('status_venue', 'checked_in');
-            },
-            'participants as attended_count' => function ($q) {
-                $q->where('status_attendance', 'present');
-            }
-        ])->orderBy('event_date', 'asc')->get();
-
         return view('admin.dashboard', compact(
-            'eventsCount',
+            'activeEvent',
             'totalRegistered',
-            'totalVenueCheckedIn',
-            'totalAttended',
-            'recentParticipants',
-            'activeEvents'
+            'totalCompleted',
+            'totalUnattended',
+            'totalMerchandise',
+            'totalMerchandiseClaimed',
+            'recentParticipants'
         ));
     }
 }

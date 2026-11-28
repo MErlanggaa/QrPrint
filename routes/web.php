@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminBadgeController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminEmailTemplateController;
 use App\Http\Controllers\Admin\AdminEventController;
 use App\Http\Controllers\Admin\AdminExportController;
 use App\Http\Controllers\Admin\AdminFieldController;
@@ -39,6 +40,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth'])->group(function () {
     Route::get('/panitia/scan-venue', [GateScannerController::class, 'scanVenue'])->name('panitia.scan-venue');
     Route::post('/api/scan-venue', [GateScannerController::class, 'processScanVenue'])->name('api.scan-venue');
+    Route::post('/api/claim-merchandise', [GateScannerController::class, 'claimMerchandise'])->name('api.claim-merchandise');
     Route::get('/panitia/print-label/{ticket_code}', [GateScannerController::class, 'printLabel'])->name('panitia.print-label');
 
     Route::get('/panitia/scan-absensi', [GateScannerController::class, 'scanAbsensi'])->name('panitia.scan-absensi');
@@ -65,12 +67,24 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/events/{event}/badge-designer', [AdminBadgeController::class, 'showDesigner'])->name('events.badge.designer');
     Route::post('/events/{event}/badge-designer', [AdminBadgeController::class, 'saveConfig'])->name('events.badge.save');
 
-    // Participants List & Status Controls
+    // Participants List, Excel Upload, Merchandise & Status Controls
     Route::get('/events/{event}/participants', [AdminParticipantController::class, 'index'])->name('events.participants.index');
+    Route::post('/events/{event}/participants', [AdminParticipantController::class, 'store'])->name('events.participants.store');
+    Route::put('/participants/{participant}', [AdminParticipantController::class, 'update'])->name('participants.update');
+    Route::post('/events/{event}/upload-excel', [AdminParticipantController::class, 'uploadExcel'])->name('events.participants.upload-excel');
+    Route::get('/events/{event}/template-excel', [AdminParticipantController::class, 'downloadTemplate'])->name('events.participants.template-excel');
     Route::post('/participants/{participant}/toggle-venue', [AdminParticipantController::class, 'toggleVenue'])->name('participants.toggle-venue');
     Route::post('/participants/{participant}/toggle-attendance', [AdminParticipantController::class, 'toggleAttendance'])->name('participants.toggle-attendance');
+    Route::post('/participants/{participant}/toggle-merchandise', [AdminParticipantController::class, 'toggleMerchandise'])->name('participants.toggle-merchandise');
+    Route::post('/participants/{participant}/toggle-merchandise-eligible', [AdminParticipantController::class, 'toggleMerchandiseEligible'])->name('participants.toggle-merchandise-eligible');
+    Route::post('/participants/{participant}/resend-ticket', [AdminParticipantController::class, 'resendTicket'])->name('participants.resend-ticket');
     Route::delete('/participants/{participant}', [AdminParticipantController::class, 'destroy'])->name('participants.destroy');
 
     // 2-Sheet Excel Export
     Route::get('/events/{event}/export-excel', [AdminExportController::class, 'exportEvent'])->name('events.export-excel');
+
+    // Email Template & SMTP Setup
+    Route::get('/events/{event}/email-template', [AdminEmailTemplateController::class, 'edit'])->name('events.email.edit');
+    Route::post('/events/{event}/email-template', [AdminEmailTemplateController::class, 'update'])->name('events.email.update');
+    Route::post('/events/{event}/email-template/test', [AdminEmailTemplateController::class, 'sendTestMail'])->name('events.email.test');
 });

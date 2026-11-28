@@ -18,13 +18,35 @@ class Event extends Model
         'event_date',
         'is_active',
         'label_config',
+        'email_template',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'label_config' => 'array',
+        'email_template' => 'array',
         'event_date' => 'date',
     ];
+
+    /**
+     * Get email template configuration with sensible defaults.
+     */
+    public function getResolvedEmailTemplateAttribute(): array
+    {
+        $default = [
+            'subject' => 'E-Tiket & Barcode Registrasi SNMIP 2026 - {name}',
+            'header_title' => 'SNMIP 2026',
+            'header_subtitle' => 'Seminar Nasional Manajemen Industri dan Rantai Pasok',
+            'venue_info' => '3 DESEMBER 2026 • AUDITORIUM MNC UNIVERSITY',
+            'greeting_text' => "Yth. {name},\n\nTerima kasih telah melakukan registrasi pada SNMIP 2026. Simpan email ini dan tunjukkan Barcode / QR Code di bawah ini saat tiba di Meja Registrasi.",
+            'instructions' => "1. Tunjukkan barcode ini di Meja Registrasi (Auditorium MNC University).\n2. Panitia akan men-scan barcode untuk mencetak Stiker ID Card (80x40 mm) Anda.\n3. Status kehadiran Anda otomatis berubah menjadi Selesai.",
+            'footer_text' => 'Politeknik APP Jakarta • MNC University • MNP • UNIBI',
+            'primary_color' => '#0f2b5c',
+            'accent_color' => '#f59e0b',
+        ];
+
+        return array_merge($default, (array) ($this->email_template ?? []));
+    }
 
     public function fields(): HasMany
     {

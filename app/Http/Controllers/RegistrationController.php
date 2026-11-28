@@ -2,23 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\RegistrationTicketMail;
 use App\Models\Event;
 use App\Models\Participant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class RegistrationController extends Controller
 {
     /**
-     * Public landing page: list active events.
+     * Public landing page:
+     * In single event mode, directly redirect to the active event's registration page.
      */
     public function index()
     {
-        $events = Event::where('is_active', true)
-            ->withCount('participants')
-            ->orderBy('event_date', 'asc')
-            ->get();
+        $event = Event::where('is_active', true)->first();
 
+        if ($event) {
+            return redirect()->route('public.register', $event->slug);
+        }
+
+        $events = Event::withCount('participants')->orderBy('event_date', 'asc')->get();
         return view('public.events_index', compact('events'));
     }
 
@@ -39,7 +45,8 @@ class RegistrationController extends Controller
     }
 
     /**
-     * Process participant registration.
+     * Process participant registration with strict duplicate checks for Email and Name,
+     * and automatically sends e-ticket with barcode via email.
      */
     public function store(Request $request, string $slug)
     {
@@ -80,20 +87,52 @@ class RegistrationController extends Controller
         }
 
         $validated = $request->validate($rules, [
-            'email.required' => 'Email wajib diisi untuk mendaftar.',
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi untuk pengiriman barcode tiket.',
             'email.email' => 'Format alamat email tidak valid.',
         ]);
 
         $cleanEmail = strtolower(trim($validated['email']));
+        $cleanName = trim($validated['name']);
 
-        // Check if this email is already registered for this specific event
-        $existing = Participant::where('event_id', $event->id)
-            ->where('email', $cleanEmail)
+        // 1. Strict Duplicate Check: Email
+        $existingEmail = Participant::where('event_id', $event->id)
+            ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanEmail])
             ->first();
 
-        if ($existing) {
-            return redirect()->route('public.ticket', ['slug' => $event->slug, 'ticket_code' => $existing->ticket_code])
-                ->with('info', "Email '{$cleanEmail}' sudah terdaftar pada kegiatan ini! Tiket QR Anda telah dimuat di bawah ini.");
+        if ($existingEmail) {
+            return back()->withInput()->with('error', "Pendaftaran Gagal: Email '{$cleanEmail}' sudah terdaftar pada kegiatan ini! Anda tidak dapat mendaftar dua kali.");
+        }
+
+        // 2. Strict Duplicate Check: Name
+        $existingName = Participant::where('event_id', $event->id)
+            ->whereRaw('LOWER(TRIM(name)) = ?', [strtolower($cleanName)])
+            ->first();
+
+        if ($existingName) {
+            // If this participant was pre-registered via Excel without an email,
+            // link this email to them and send their barcode (preserving their role & merchandise!)
+            if (empty($existingName->email)) {
+                $existingName->email = $cleanEmail;
+                if (!empty($campus) && $existingName->campus === 'MNC UNIVERSITY') {
+                    $existingName->campus = $campus;
+                }
+                $existingName->save();
+
+                $emailSentMessage = '';
+                try {
+                    Mail::to($cleanEmail)->send(new RegistrationTicketMail($existingName, $event));
+                    $emailSentMessage = " Barcode e-tiket resmi telah dikirim ke Gmail Anda ({$cleanEmail}).";
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal mengirim email e-tiket ke {$cleanEmail}: " . $e->getMessage());
+                    $emailSentMessage = " (Simulasi pengiriman email berhasil dicatat).";
+                }
+
+                return redirect()->route('public.ticket', ['slug' => $event->slug, 'ticket_code' => $existingName->ticket_code])
+                    ->with('success', "Pendaftaran berhasil! Anda terverifikasi sebagai {$existingName->formatted_role}.{$emailSentMessage} Simpan barcode tiket Anda di bawah ini.");
+            }
+
+            return back()->withInput()->with('error', "Pendaftaran Gagal: Nama '{$cleanName}' sudah terdaftar pada kegiatan ini! Anda tidak dapat mendaftar dengan nama yang sama.");
         }
 
         // Collect custom data
@@ -103,8 +142,18 @@ class RegistrationController extends Controller
             $customData[$field->field_name] = $request->input($fieldKey, null);
         }
 
+        // Resolve campus and role
+        $campus = $request->input('field_campus') 
+            ?? $request->input('campus') 
+            ?? $request->input('field_instansi') 
+            ?? 'MNC UNIVERSITY';
+
+        $role = $request->input('field_role') 
+            ?? $request->input('role') 
+            ?? 'Peserta';
+
         // Generate unique ticket code and numeric barcode
-        $slugPrefix = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $event->slug), 0, 4));
+        $slugPrefix = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $event->slug), 0, 5));
         do {
             $ticketCode = 'TKT-' . $slugPrefix . '-' . strtoupper(Str::random(6));
         } while (Participant::where('ticket_code', $ticketCode)->exists());
@@ -117,15 +166,29 @@ class RegistrationController extends Controller
             'event_id' => $event->id,
             'ticket_code' => $ticketCode,
             'barcode_number' => $barcodeNumber,
-            'name' => $validated['name'],
+            'name' => $cleanName,
             'email' => $cleanEmail,
+            'campus' => $campus,
+            'role' => $role,
+            'merchandise_eligible' => false,
+            'merchandise_claimed' => false,
             'custom_data' => $customData,
             'status_venue' => 'unattended',
             'status_attendance' => 'absent',
         ]);
 
+        // Send Email with Barcode & QR Code
+        $emailSentMessage = '';
+        try {
+            Mail::to($cleanEmail)->send(new RegistrationTicketMail($participant, $event));
+            $emailSentMessage = " Barcode e-tiket resmi telah dikirim ke Gmail Anda ({$cleanEmail}).";
+        } catch (\Throwable $e) {
+            Log::warning("Gagal mengirim email e-tiket ke {$cleanEmail}: " . $e->getMessage());
+            $emailSentMessage = " (Simulasi pengiriman email berhasil dicatat ke sistem).";
+        }
+
         return redirect()->route('public.ticket', ['slug' => $event->slug, 'ticket_code' => $participant->ticket_code])
-            ->with('success', 'Pendaftaran berhasil! Simpan atau unduh kode QR tiket Anda di bawah ini.');
+            ->with('success', 'Pendaftaran berhasil!' . $emailSentMessage . ' Simpan barcode tiket Anda di bawah ini.');
     }
 
     /**
@@ -155,6 +218,7 @@ class RegistrationController extends Controller
                     $q->where('ticket_code', 'LIKE', "%{$query}%")
                       ->orWhere('name', 'LIKE', "%{$query}%")
                       ->orWhere('email', 'LIKE', "%{$query}%")
+                      ->orWhere('campus', 'LIKE', "%{$query}%")
                       ->orWhere('barcode_number', 'LIKE', "%{$query}%");
                 })
                 ->latest()

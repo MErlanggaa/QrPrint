@@ -16,6 +16,11 @@ class Participant extends Model
         'barcode_number',
         'name',
         'email',
+        'campus',
+        'role',
+        'merchandise_eligible',
+        'merchandise_claimed',
+        'merchandise_claimed_at',
         'custom_data',
         'status_venue',
         'venue_checked_in_at',
@@ -26,6 +31,9 @@ class Participant extends Model
 
     protected $casts = [
         'custom_data' => 'array',
+        'merchandise_eligible' => 'boolean',
+        'merchandise_claimed' => 'boolean',
+        'merchandise_claimed_at' => 'datetime',
         'venue_checked_in_at' => 'datetime',
         'attended_at' => 'datetime',
     ];
@@ -44,14 +52,48 @@ class Participant extends Model
         return $this->custom_data[$key] ?? $default;
     }
 
+    /**
+     * Check if check-in at venue / Gate 1 is finished.
+     */
     public function isCheckedInVenue(): bool
     {
-        return $this->status_venue === 'checked_in';
+        return in_array($this->status_venue, ['checked_in', 'selesai']);
+    }
+
+    /**
+     * Check if status is completed (Selesai).
+     */
+    public function isCompleted(): bool
+    {
+        return in_array($this->status_venue, ['checked_in', 'selesai']);
     }
 
     public function isAttended(): bool
     {
-        return $this->status_attendance === 'present';
+        return in_array($this->status_attendance, ['present', 'selesai']);
+    }
+
+    public function isMerchandiseEligible(): bool
+    {
+        return (bool) $this->merchandise_eligible;
+    }
+
+    public function isMerchandiseClaimed(): bool
+    {
+        return (bool) $this->merchandise_claimed;
+    }
+
+    /**
+     * Get clean normalized role: Peserta, Panitia, Undangan, Narasumber
+     */
+    public function getFormattedRoleAttribute(): string
+    {
+        $role = trim($this->role ?? 'Peserta');
+        $lower = strtolower($role);
+
+        if (str_contains($lower, 'panitia')) return 'PANITIA';
+        if (str_contains($lower, 'narasumber') || str_contains($lower, 'speaker')) return 'NARASUMBER';
+        if (str_contains($lower, 'undangan') || str_contains($lower, 'vip') || str_contains($lower, 'guest')) return 'UNDANGAN';
+        return 'PESERTA';
     }
 }
-

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Admin Dashboard') - EventQRr</title>
+    <title>@yield('title', 'Admin SNMIP 2026') - SNMIP 2026</title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -34,7 +34,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
@@ -43,17 +43,21 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
 
+    @php
+        $activeEvent = \App\Models\Event::where('is_active', true)->first() ?? \App\Models\Event::first();
+    @endphp
+
     <!-- Sidebar Navigation -->
     <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 border-r border-slate-800">
         <!-- Brand Header -->
         <div class="h-16 px-6 flex items-center justify-between border-b border-slate-800">
             <div class="flex items-center space-x-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md">
-                    <i class="fa-solid fa-qrcode text-base"></i>
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white font-bold shadow-md">
+                    <i class="fa-solid fa-gear text-base"></i>
                 </div>
                 <div>
-                    <span class="font-bold text-white tracking-tight block text-base">Admin Panel</span>
-                    <span class="text-[11px] text-slate-400">Event & Barcode System</span>
+                    <span class="font-black text-white tracking-tight block text-sm">SNMIP 2026</span>
+                    <span class="text-[10px] text-amber-400 font-bold uppercase">Admin Management</span>
                 </div>
             </div>
             <!-- Mobile Toggle -->
@@ -64,55 +68,61 @@
 
         <!-- Navigation Links -->
         <div id="adminSidebarLinks" class="hidden md:flex flex-col flex-1 p-4 space-y-1.5 overflow-y-auto">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-3 py-1">Menu Utama</div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold px-3 py-1">Menu Utama</div>
 
-            <a href="{{ route('admin.dashboard') }}" class="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.dashboard') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                <i class="fa-solid fa-gauge-high w-5 text-center mr-3 text-sm {{ request()->routeIs('admin.dashboard') ? 'text-white' : 'text-blue-400' }}"></i>
-                Dashboard
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.dashboard') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                <i class="fa-solid fa-gauge-high w-5 text-center mr-3 text-sm {{ request()->routeIs('admin.dashboard') ? 'text-slate-950' : 'text-amber-400' }}"></i>
+                Dashboard Utama
             </a>
 
-            <a href="{{ route('admin.events.index') }}" class="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition {{ request()->routeIs('admin.events.*') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                <i class="fa-solid fa-calendar-check w-5 text-center mr-3 text-sm {{ request()->routeIs('admin.events.*') ? 'text-white' : 'text-indigo-400' }}"></i>
-                Kelola Kegiatan
-            </a>
+            @if($activeEvent)
+                <a href="{{ route('admin.events.participants.index', $activeEvent) }}" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.events.participants.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-users w-5 text-center mr-3 text-sm {{ request()->routeIs('admin.events.participants.*') ? 'text-slate-950' : 'text-blue-400' }}"></i>
+                    Data Tamu & Peserta
+                </a>
 
-            <div class="pt-3 text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-3 py-1">Area Scanner Panitia</div>
+                <a href="{{ route('admin.events.badge.designer', $activeEvent) }}" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.events.badge.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-id-badge w-5 text-center mr-3 text-sm {{ request()->routeIs('admin.events.badge.*') ? 'text-slate-950' : 'text-emerald-400' }}"></i>
+                    Desain Stiker (80x40mm)
+                </a>
 
-            <a href="{{ route('panitia.scan-venue') }}" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-amber-300 hover:bg-slate-800 hover:text-amber-200 transition">
-                <i class="fa-solid fa-print w-5 text-center mr-3 text-sm text-amber-400"></i>
-                Gate 1: Check-in & Print
+                <a href="{{ route('admin.events.email.edit', $activeEvent) }}" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.events.email.*') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fa-solid fa-envelope-open-text w-5 text-center mr-3 text-sm {{ request()->routeIs('admin.events.email.*') ? 'text-slate-950' : 'text-rose-400' }}"></i>
+                    Desain Email & SMTP
+                </a>
+            @endif
+
+            <div class="pt-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold px-3 py-1">Area Scanner Meja Registrasi</div>
+
+            <a href="{{ route('panitia.scan-venue') }}" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold text-amber-300 hover:bg-slate-800 hover:text-amber-200 transition">
+                <i class="fa-solid fa-barcode w-5 text-center mr-3 text-sm text-amber-400"></i>
+                Scanner Barcode & Cetak
                 <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-xs text-slate-500"></i>
             </a>
 
-            <a href="{{ route('panitia.scan-absensi') }}" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-300 hover:bg-slate-800 hover:text-emerald-200 transition">
-                <i class="fa-solid fa-barcode w-5 text-center mr-3 text-sm text-emerald-400"></i>
-                Gate 2: Absensi Sesi
-                <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-xs text-slate-500"></i>
-            </a>
+            <div class="pt-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold px-3 py-1">Akses Publik</div>
 
-            <div class="pt-3 text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-3 py-1">Akses Publik</div>
-
-            <a href="{{ route('home') }}" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+            <a href="{{ route('home') }}" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white transition">
                 <i class="fa-solid fa-globe w-5 text-center mr-3 text-sm text-sky-400"></i>
-                Lihat Halaman Publik
+                Buka Formulir Pendaftaran
                 <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-xs text-slate-500"></i>
             </a>
 
             <!-- User Info & Logout -->
             <div class="mt-auto pt-6 border-t border-slate-800">
                 <div class="px-3 py-2 flex items-center space-x-3 mb-2">
-                    <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-sm font-bold text-slate-300">
+                    <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-sm font-bold text-amber-400">
                         {{ substr(auth()->user()->name ?? 'A', 0, 1) }}
                     </div>
                     <div class="overflow-hidden">
-                        <p class="text-sm font-medium text-white truncate">{{ auth()->user()->name ?? 'Admin' }}</p>
-                        <p class="text-[11px] text-slate-400 truncate">{{ auth()->user()->email ?? 'admin@gmail.com' }}</p>
+                        <p class="text-xs font-bold text-white truncate">{{ auth()->user()->name ?? 'Administrator' }}</p>
+                        <p class="text-[10px] text-slate-400 truncate">{{ auth()->user()->email ?? 'admin@gmail.com' }}</p>
                     </div>
                 </div>
 
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="w-full flex items-center px-3 py-2 rounded-xl text-sm font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition">
+                    <button type="submit" class="w-full flex items-center px-3 py-2 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition">
                         <i class="fa-solid fa-right-from-bracket w-5 text-center mr-3 text-sm"></i>
                         Keluar (Logout)
                     </button>
@@ -126,7 +136,7 @@
         <!-- Top bar -->
         <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-xs sticky top-0 z-30">
             <div class="flex items-center space-x-3">
-                <h1 class="text-lg font-bold text-slate-900 tracking-tight">@yield('page_title', 'Dashboard')</h1>
+                <h1 class="text-base font-black text-slate-900 tracking-tight">@yield('page_title', 'Dashboard')</h1>
             </div>
 
             <div class="flex items-center space-x-3">
@@ -137,16 +147,16 @@
         <!-- Flash Messages -->
         <div class="px-6 pt-4">
             @if(session('success'))
-                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl mb-4 flex items-center shadow-xs">
+                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl mb-4 flex items-center shadow-xs">
                     <i class="fa-solid fa-circle-check text-emerald-500 text-lg mr-3"></i>
-                    <div class="text-sm font-medium">{{ session('success') }}</div>
+                    <div class="text-xs font-bold">{{ session('success') }}</div>
                 </div>
             @endif
 
             @if(session('error'))
-                <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl mb-4 flex items-center shadow-xs">
+                <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl mb-4 flex items-center shadow-xs">
                     <i class="fa-solid fa-circle-exclamation text-rose-500 text-lg mr-3"></i>
-                    <div class="text-sm font-medium">{{ session('error') }}</div>
+                    <div class="text-xs font-bold">{{ session('error') }}</div>
                 </div>
             @endif
         </div>
@@ -159,4 +169,3 @@
     @stack('scripts')
 </body>
 </html>
-

@@ -9,18 +9,21 @@ use Illuminate\Http\Request;
 class GateScannerController extends Controller
 {
     /**
-     * Gate 1: Venue Check-in & Auto-Print Scanner view.
+     * Venue Check-in & Auto-Print Scanner view.
+     * Focused on the active single event (SNMIP 2026).
      */
     public function scanVenue(Request $request)
     {
-        $events = Event::where('is_active', true)->get();
-        $selectedEventId = $request->query('event_id', $events->first()?->id);
+        $activeEvent = Event::where('is_active', true)->first();
+        $events = Event::all();
+        $selectedEventId = $activeEvent?->id ?? $events->first()?->id;
 
-        return view('panitia.scan_venue', compact('events', 'selectedEventId'));
+        return view('panitia.scan_venue', compact('events', 'activeEvent', 'selectedEventId'));
     }
 
     /**
-     * API: Process Gate 1 QR Code Scan.
+     * API: Process Barcode / QR Code Scan.
+     * Changes participant status directly to "selesai", checks merchandise, and prepares 80x40mm print.
      */
     public function processScanVenue(Request $request)
     {
@@ -30,78 +33,158 @@ class GateScannerController extends Controller
         if (empty($rawCode)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Kode QR kosong atau tidak terbaca.',
+                'message' => 'Kode Barcode / QR kosong atau tidak terbaca.',
             ], 422);
         }
 
-        // Clean code: if scanned URL, extract ticket code
-        $ticketCode = $rawCode;
+        // Clean code: if scanned URL, extract ticket code or numeric barcode
+        $cleanCode = $rawCode;
         if (preg_match('/(TKT-[A-Z0-9\-]+)/i', $rawCode, $matches)) {
-            $ticketCode = strtoupper($matches[1]);
+            $cleanCode = strtoupper($matches[1]);
         }
 
-        $query = Participant::with('event')->where('ticket_code', $ticketCode);
+        $query = Participant::with('event')
+            ->where(function ($q) use ($cleanCode) {
+                $q->where('ticket_code', $cleanCode)
+                  ->orWhere('barcode_number', $cleanCode);
+            });
+
         if (!empty($eventId)) {
             $query->where('event_id', $eventId);
         }
 
         $participant = $query->first();
 
+        // Fallback: if not found by barcode/ticket code, search by Name or Email
+        // (helpful when guests uploaded from Excel do not have their barcode with them)
+        if (!$participant) {
+            $nameQuery = Participant::with('event')
+                ->where(function ($q) use ($cleanCode) {
+                    $q->where('name', 'LIKE', "%{$cleanCode}%")
+                      ->orWhere('email', 'LIKE', "%{$cleanCode}%");
+                });
+
+            if (!empty($eventId)) {
+                $nameQuery->where('event_id', $eventId);
+            }
+
+            $participant = $nameQuery->first();
+        }
+
         if (!$participant) {
             return response()->json([
                 'status' => 'error',
-                'message' => "Tiket tidak terdaftar atau tidak sesuai kegiatan terpilih. (Kode: {$ticketCode})",
+                'message' => "Data tamu atau barcode tidak ditemukan dalam sistem. (Pencarian: '{$cleanCode}')",
             ], 404);
         }
 
         $event = $participant->event;
-        $labelConfig = $event->resolved_label_config;
-        $customFieldKey = $labelConfig['custom_field_key'] ?? 'prodi';
-        $customFieldValue = $participant->getCustomValue($customFieldKey, '-');
+        $campus = $participant->campus ?? $participant->getCustomValue('campus', 'MNC UNIVERSITY');
+        $role = $participant->formatted_role;
 
-        // Check if already checked in at venue
-        if ($participant->isCheckedInVenue()) {
+        // Check if already completed
+        if ($participant->isCompleted()) {
+            // Jika sebelumnya belum klaim merchandise tapi berhak, otomatis klaim saat di-scan ulang
+            if ($participant->isMerchandiseEligible() && !$participant->isMerchandiseClaimed()) {
+                $participant->update([
+                    'merchandise_claimed' => true,
+                    'merchandise_claimed_at' => now(),
+                ]);
+            }
+
             return response()->json([
                 'status' => 'already_checked_in',
-                'message' => 'Peserta sudah pernah ditukar tiket / masuk venue sebelumnya!',
+                'message' => "STATUS: SELESAI. Peserta sudah pernah melakukan verifikasi tiket sebelumnya!",
                 'checked_in_at' => $participant->venue_checked_in_at?->translatedFormat('d F Y, H:i:s') ?? '-',
                 'participant' => [
                     'id' => $participant->id,
                     'name' => $participant->name,
+                    'email' => $participant->email,
+                    'campus' => $campus,
+                    'role' => $role,
                     'ticket_code' => $participant->ticket_code,
                     'barcode_number' => $participant->barcode_number,
-                    'custom_value' => $customFieldValue,
                     'event_title' => $event->title,
+                    'merchandise_eligible' => $participant->isMerchandiseEligible(),
+                    'merchandise_claimed' => $participant->isMerchandiseClaimed(),
+                    'merchandise_claimed_at' => $participant->merchandise_claimed_at?->format('H:i') ?? null,
                 ],
                 'print_url' => route('panitia.print-label', ['ticket_code' => $participant->ticket_code]),
             ]);
         }
 
-        // Mark as checked in
-        $participant->update([
-            'status_venue' => 'checked_in',
+        // Update status to "selesai" dan otomatis ceklis klaim merchandise jika berhak
+        $updateData = [
+            'status_venue' => 'selesai',
+            'status_attendance' => 'selesai',
             'venue_checked_in_at' => now(),
-        ]);
+            'attended_at' => now(),
+        ];
+
+        if ($participant->isMerchandiseEligible() && !$participant->isMerchandiseClaimed()) {
+            $updateData['merchandise_claimed'] = true;
+            $updateData['merchandise_claimed_at'] = now();
+        }
+
+        $participant->update($updateData);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Check-in Gate 1 berhasil! Menyiapkan cetak label barcode...',
+            'message' => 'Verifikasi Berhasil! Status peserta berubah menjadi: SELESAI.' . ($participant->isMerchandiseClaimed() ? ' Merchandise otomatis terceklis (Sudah Diambil).' : ''),
             'checked_in_at' => $participant->venue_checked_in_at->translatedFormat('d F Y, H:i:s'),
             'participant' => [
                 'id' => $participant->id,
                 'name' => $participant->name,
+                'email' => $participant->email,
+                'campus' => $campus,
+                'role' => $role,
                 'ticket_code' => $participant->ticket_code,
                 'barcode_number' => $participant->barcode_number,
-                'custom_value' => $customFieldValue,
                 'event_title' => $event->title,
+                'merchandise_eligible' => $participant->isMerchandiseEligible(),
+                'merchandise_claimed' => $participant->isMerchandiseClaimed(),
+                'merchandise_claimed_at' => $participant->merchandise_claimed_at?->format('H:i') ?? null,
             ],
-            'label_config' => $labelConfig,
             'print_url' => route('panitia.print-label', ['ticket_code' => $participant->ticket_code]),
         ]);
     }
 
     /**
-     * Dedicated printable thermal badge/label view for Blueprint printer.
+     * API: Claim merchandise directly from scanner.
+     */
+    public function claimMerchandise(Request $request)
+    {
+        $ticketCode = trim($request->input('ticket_code', ''));
+        $participant = Participant::where('ticket_code', $ticketCode)->first();
+
+        if (!$participant) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Peserta tidak ditemukan.',
+            ], 404);
+        }
+
+        if (!$participant->merchandise_eligible) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Peserta ini tidak tercatat berhak mendapatkan merchandise.',
+            ], 400);
+        }
+
+        $participant->update([
+            'merchandise_claimed' => true,
+            'merchandise_claimed_at' => now(),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Merchandise berhasil diserahkan kepada ' . $participant->name,
+            'claimed_at' => now()->format('H:i'),
+        ]);
+    }
+
+    /**
+     * Dedicated printable 80x40mm sticker/badge view.
      */
     public function printLabel(Request $request, string $ticket_code)
     {
@@ -112,12 +195,11 @@ class GateScannerController extends Controller
         $event = $participant->event;
         $config = $event->resolved_label_config;
 
-        $customFieldKey = $config['custom_field_key'] ?? 'prodi';
-        $customFieldValue = $participant->getCustomValue($customFieldKey, '-');
-
+        $campus = $participant->campus ?? $participant->getCustomValue('campus', 'MNC UNIVERSITY');
+        $role = $participant->formatted_role;
         $autoPrint = $request->query('auto', '1') === '1';
 
-        return view('panitia.print_label', compact('participant', 'event', 'config', 'customFieldValue', 'autoPrint'));
+        return view('panitia.print_label', compact('participant', 'event', 'config', 'campus', 'role', 'autoPrint'));
     }
 
     /**
@@ -125,14 +207,15 @@ class GateScannerController extends Controller
      */
     public function scanAbsensi(Request $request)
     {
-        $events = Event::where('is_active', true)->get();
-        $selectedEventId = $request->query('event_id', $events->first()?->id);
+        $activeEvent = Event::where('is_active', true)->first();
+        $events = Event::all();
+        $selectedEventId = $activeEvent?->id ?? $events->first()?->id;
 
-        return view('panitia.scan_absensi', compact('events', 'selectedEventId'));
+        return view('panitia.scan_absensi', compact('events', 'activeEvent', 'selectedEventId'));
     }
 
     /**
-     * API: Process Gate 2 Barcode Scan for inside venue attendance.
+     * API: Process Gate 2 Barcode Scan.
      */
     public function processScanAbsensi(Request $request)
     {
@@ -146,7 +229,6 @@ class GateScannerController extends Controller
             ], 422);
         }
 
-        // Clean barcode or ticket code
         $cleanCode = $barcode;
         if (preg_match('/(TKT-[A-Z0-9\-]+)/i', $barcode, $matches)) {
             $cleanCode = strtoupper($matches[1]);
@@ -167,54 +249,28 @@ class GateScannerController extends Controller
         if (!$participant) {
             return response()->json([
                 'status' => 'error',
-                'message' => "Barcode tidak ditemukan atau tidak terdaftar pada kegiatan ini. ({$barcode})",
+                'message' => "Barcode tidak ditemukan pada kegiatan ini. ({$barcode})",
             ], 404);
         }
 
-        // Gate 2 Rule: Participant MUST be checked in at Gate 1 first!
-        if (!$participant->isCheckedInVenue()) {
-            return response()->json([
-                'status' => 'not_checked_in',
-                'message' => 'PERINGATAN: Peserta ini BELUM melakukan check-in di Gate 1 / belum menukarkan tiket fisik!',
-                'participant' => [
-                    'id' => $participant->id,
-                    'name' => $participant->name,
-                    'ticket_code' => $participant->ticket_code,
-                    'barcode_number' => $participant->barcode_number,
-                ],
-            ], 400);
-        }
-
-        // Check if already attended
-        if ($participant->isAttended()) {
-            return response()->json([
-                'status' => 'already_attended',
-                'message' => 'Peserta sudah melakukan absensi di dalam venue sebelumnya.',
-                'attended_at' => $participant->attended_at?->translatedFormat('d F Y, H:i:s') ?? '-',
-                'participant' => [
-                    'id' => $participant->id,
-                    'name' => $participant->name,
-                    'ticket_code' => $participant->ticket_code,
-                    'barcode_number' => $participant->barcode_number,
-                ],
-            ]);
-        }
-
-        // Mark attended
         $participant->update([
-            'status_attendance' => 'present',
+            'status_venue' => 'selesai',
+            'status_attendance' => 'selesai',
             'attended_at' => now(),
         ]);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Absensi berhasil dicatat!',
+            'message' => 'Status peserta telah SELESAI & terverifikasi.',
             'attended_at' => $participant->attended_at->translatedFormat('d F Y, H:i:s'),
             'participant' => [
                 'id' => $participant->id,
                 'name' => $participant->name,
+                'campus' => $participant->campus ?? $participant->getCustomValue('campus', '-'),
+                'role' => $participant->formatted_role,
                 'ticket_code' => $participant->ticket_code,
                 'barcode_number' => $participant->barcode_number,
+                'merchandise_eligible' => $participant->isMerchandiseEligible(),
             ],
         ]);
     }

@@ -20,30 +20,31 @@ class DatabaseSeeder extends Seeder
         $admin = User::updateOrCreate(
             ['email' => 'admin@gmail.com'],
             [
-                'name' => 'Administrator',
+                'name' => 'Administrator SNMIP',
                 'password' => Hash::make('admin123'),
             ]
         );
 
-        // 2. Sample Event
+        // 2. Focused Event: SNMIP 2026
+        // Deactivate old events if any, focus on SNMIP 2026
+        Event::where('slug', '!=', 'snmip-2026')->update(['is_active' => false]);
+
         $event = Event::updateOrCreate(
-            ['slug' => 'seminar-ti-2026'],
+            ['slug' => 'snmip-2026'],
             [
-                'title' => 'Seminar Nasional Artificial Intelligence & IoT 2026',
-                'description' => 'Seminar nasional tahunan menghadirkan pakar industri dan akademisi terkemuka.',
-                'location' => 'Auditorium Utama Lantai 3',
-                'event_date' => now()->addDays(7)->toDateString(),
+                'title' => 'SNMIP 2026',
+                'description' => 'Seminar Nasional Manajemen Industri dan Rantai Pasok 2026 diselenggarakan oleh Politeknik APP Jakarta dan MNC University.',
+                'location' => 'Auditorium MNC University, Jakarta',
+                'event_date' => '2026-12-03',
                 'is_active' => true,
                 'label_config' => [
-                    'header_title' => 'SEMINAR NASIONAL AI 2026',
-                    'sub_header' => 'BADGE RESMI PESERTA',
-                    'show_event_name' => true,
-                    'show_participant_name' => true,
-                    'custom_field_key' => 'prodi',
+                    'header_title' => 'SNMIP 2026',
+                    'sub_header' => 'Seminar Nasional Manajemen Industri dan Rantai Pasok',
+                    'date_venue' => 'JAKARTA, 3 DESEMBER 2026 | AUDITORIUM MNC UNIVERSITY',
+                    'host_text' => 'HOST: Politeknik APP Jakarta & MNC University',
+                    'label_width_mm' => 80,
+                    'label_height_mm' => 40,
                     'show_barcode' => true,
-                    'show_timestamp' => true,
-                    'footer_note' => 'Tunjukkan barcode ini untuk absensi di dalam venue',
-                    'label_width_mm' => 58,
                     'font_size' => 'normal',
                     'alignment' => 'center',
                 ],
@@ -53,25 +54,25 @@ class DatabaseSeeder extends Seeder
         // 3. Form Fields for Event
         $fields = [
             [
-                'label' => 'Program Studi',
-                'field_name' => 'prodi',
-                'field_type' => 'select',
-                'options' => 'Teknik Informatika, Sistem Informasi, Teknik Komputer, Rekayasa Perangkat Lunak, Manajemen Bisnis',
-                'is_required' => true,
-                'placeholder' => 'Pilih Program Studi',
-                'order_index' => 1,
-            ],
-            [
-                'label' => 'Alamat Domisili',
-                'field_name' => 'alamat',
+                'label' => 'Asal Kampus / Instansi',
+                'field_name' => 'campus',
                 'field_type' => 'text',
                 'options' => null,
                 'is_required' => true,
-                'placeholder' => 'Contoh: Jl. Sudirman No. 45, Jakarta',
+                'placeholder' => 'Contoh: MNC UNIVERSITY atau POLITEKNIK APP JAKARTA',
+                'order_index' => 1,
+            ],
+            [
+                'label' => 'Status / Kategori Kehadiran',
+                'field_name' => 'role',
+                'field_type' => 'select',
+                'options' => 'Peserta, Panitia, Undangan, Narasumber',
+                'is_required' => true,
+                'placeholder' => 'Pilih Status Kehadiran',
                 'order_index' => 2,
             ],
             [
-                'label' => 'Nomor WhatsApp',
+                'label' => 'Nomor WhatsApp / HP',
                 'field_name' => 'whatsapp',
                 'field_type' => 'tel',
                 'options' => null,
@@ -80,12 +81,12 @@ class DatabaseSeeder extends Seeder
                 'order_index' => 3,
             ],
             [
-                'label' => 'Asal Instansi / Universitas',
-                'field_name' => 'instansi',
+                'label' => 'Program Studi / Divisi / Jabatan',
+                'field_name' => 'prodi',
                 'field_type' => 'text',
                 'options' => null,
                 'is_required' => false,
-                'placeholder' => 'Nama Kampus atau Perusahaan',
+                'placeholder' => 'Contoh: Manajemen / Teknik Industri / Staff',
                 'order_index' => 4,
             ],
         ];
@@ -97,18 +98,23 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 4. Sample Participants
-        $participants = [
+        // 4. Sample Participants (including reference sample from user card image)
+        $sampleParticipants = [
             [
-                'ticket_code' => 'TKT-AI26-1001',
-                'barcode_number' => '20261001',
-                'name' => 'Dimas Arya Pratama',
-                'email' => 'dimas@gmail.com',
+                'ticket_code' => 'TKT-SNMIP-1001',
+                'barcode_number' => '20260001',
+                'name' => 'MUHAMMAD REZKI',
+                'email' => 'muhammad.rezki@mnc.ac.id',
+                'campus' => 'MNC UNIVERSITY',
+                'role' => 'PESERTA',
+                'merchandise_eligible' => true,
+                'merchandise_claimed' => false,
+                'merchandise_claimed_at' => null,
                 'custom_data' => [
-                    'prodi' => 'Teknik Informatika',
-                    'alamat' => 'Kota Surabaya',
+                    'campus' => 'MNC UNIVERSITY',
+                    'role' => 'Peserta',
                     'whatsapp' => '081234567891',
-                    'instansi' => 'Institut Teknologi Sepuluh Nopember',
+                    'prodi' => 'Manajemen Bisnis',
                 ],
                 'status_venue' => 'unattended',
                 'venue_checked_in_at' => null,
@@ -116,43 +122,74 @@ class DatabaseSeeder extends Seeder
                 'attended_at' => null,
             ],
             [
-                'ticket_code' => 'TKT-AI26-1002',
-                'barcode_number' => '20261002',
-                'name' => 'Siti Nurhaliza Putri',
-                'email' => 'siti@gmail.com',
+                'ticket_code' => 'TKT-SNMIP-1002',
+                'barcode_number' => '20260002',
+                'name' => 'DR. IR. HENDRA WIJAYA',
+                'email' => 'hendra.wijaya@app.ac.id',
+                'campus' => 'POLITEKNIK APP JAKARTA',
+                'role' => 'NARASUMBER',
+                'merchandise_eligible' => true,
+                'merchandise_claimed' => true,
+                'merchandise_claimed_at' => now()->subMinutes(30),
                 'custom_data' => [
-                    'prodi' => 'Sistem Informasi',
-                    'alamat' => 'Kota Malang',
+                    'campus' => 'POLITEKNIK APP JAKARTA',
+                    'role' => 'Narasumber',
                     'whatsapp' => '081298765432',
-                    'instansi' => 'Universitas Brawijaya',
+                    'prodi' => 'Teknik Industri',
                 ],
-                'status_venue' => 'checked_in',
-                'venue_checked_in_at' => now()->subMinutes(45),
+                'status_venue' => 'selesai',
+                'venue_checked_in_at' => now()->subMinutes(30),
+                'status_attendance' => 'selesai',
+                'attended_at' => now()->subMinutes(25),
+            ],
+            [
+                'ticket_code' => 'TKT-SNMIP-1003',
+                'barcode_number' => '20260003',
+                'name' => 'SARAH AMELIA PUTRI',
+                'email' => 'sarah.amelia@gmail.com',
+                'campus' => 'MULTIMEDIA NUSANTARA POLYTECHNIC',
+                'role' => 'PANITIA',
+                'merchandise_eligible' => false,
+                'merchandise_claimed' => false,
+                'merchandise_claimed_at' => null,
+                'custom_data' => [
+                    'campus' => 'MULTIMEDIA NUSANTARA POLYTECHNIC',
+                    'role' => 'Panitia',
+                    'whatsapp' => '085712345678',
+                    'prodi' => 'Logistik & Supply Chain',
+                ],
+                'status_venue' => 'unattended',
+                'venue_checked_in_at' => null,
                 'status_attendance' => 'absent',
                 'attended_at' => null,
             ],
             [
-                'ticket_code' => 'TKT-AI26-1003',
-                'barcode_number' => '20261003',
-                'name' => 'Rian Hidayatullah',
-                'email' => 'rian@gmail.com',
+                'ticket_code' => 'TKT-SNMIP-1004',
+                'barcode_number' => '20260004',
+                'name' => 'PROF. BAMBANG SUTRISNO',
+                'email' => 'bambang.sutrisno@unibi.ac.id',
+                'campus' => 'UNIBI',
+                'role' => 'UNDANGAN',
+                'merchandise_eligible' => true,
+                'merchandise_claimed' => false,
+                'merchandise_claimed_at' => null,
                 'custom_data' => [
-                    'prodi' => 'Teknik Komputer',
-                    'alamat' => 'Kota Bandung',
-                    'whatsapp' => '085712345678',
-                    'instansi' => 'Telkom University',
+                    'campus' => 'UNIBI',
+                    'role' => 'Undangan',
+                    'whatsapp' => '081398761234',
+                    'prodi' => 'Rektorat',
                 ],
-                'status_venue' => 'checked_in',
-                'venue_checked_in_at' => now()->subHours(1),
-                'status_attendance' => 'present',
-                'attended_at' => now()->subMinutes(20),
+                'status_venue' => 'unattended',
+                'venue_checked_in_at' => null,
+                'status_attendance' => 'absent',
+                'attended_at' => null,
             ],
         ];
 
-        foreach ($participants as $p) {
+        foreach ($sampleParticipants as $pData) {
             Participant::updateOrCreate(
-                ['ticket_code' => $p['ticket_code']],
-                array_merge(['event_id' => $event->id], $p)
+                ['ticket_code' => $pData['ticket_code']],
+                array_merge($pData, ['event_id' => $event->id])
             );
         }
     }

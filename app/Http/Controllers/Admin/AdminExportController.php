@@ -6,40 +6,107 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Participant;
 use App\Services\MultiSheetExcelExporter;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class AdminExportController extends Controller
 {
     /**
      * Export event data with 2 distinct sheets:
-     * Sheet 1: Semua Pendaftar
-     * Sheet 2: Masuk Venue (Check-In)
+     * Sheet 1: Data Tamu & Peserta (Filtered by user active filter)
+     * Sheet 2: Selesai Hadir / Check-In (Filtered by user active filter)
      */
-    public function exportEvent(Event $event)
+    public function exportEvent(Request $request, Event $event)
     {
         $fields = $event->fields()->orderBy('order_index')->get();
 
-        // 1. Prepare Base Headers
         $dynamicHeaders = $fields->pluck('label')->toArray();
         $dynamicKeys = $fields->pluck('field_name')->toArray();
 
-        // Sheet 1 Headers: Semua Pendaftar
+        // Sheet 1 Headers: Data Tamu & Peserta
         $sheet1Headers = array_merge(
-            ['No', 'Kode Tiket', 'Nomor Barcode Kotak', 'Nama Lengkap', 'Alamat Email'],
+            ['No', 'Kode Tiket', 'Nomor Barcode', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Hak Merchandise', 'Status Ambil Merchandise'],
             $dynamicHeaders,
-            ['Waktu Registrasi', 'Status Masuk Venue (Gate 1)', 'Waktu Masuk Venue', 'Status Absensi (Gate 2)', 'Waktu Absensi']
+            ['Waktu Registrasi', 'Status Kehadiran', 'Waktu Verifikasi']
         );
 
-        // Sheet 2 Headers: Masuk Venue
+        // Sheet 2 Headers: Selesai Hadir
         $sheet2Headers = array_merge(
-            ['No', 'Kode Tiket', 'Nomor Barcode Kotak (Tercetak di Badge)', 'Nama Lengkap', 'Alamat Email'],
+            ['No', 'Kode Tiket', 'Nomor Barcode (Stiker)', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Hak Merchandise', 'Status Ambil Merchandise'],
             $dynamicHeaders,
-            ['Waktu Registrasi', 'Waktu Masuk Venue (Gate 1)', 'Status Absensi Venue (Gate 2)', 'Waktu Absensi']
+            ['Waktu Registrasi', 'Waktu Selesai Verifikasi', 'Status Absensi Sesi', 'Waktu Sesi']
         );
 
-        // 2. Query Data
-        $allParticipants = $event->participants()->orderBy('created_at', 'asc')->get();
-        $venueParticipants = $event->participants()->where('status_venue', 'checked_in')->orderBy('venue_checked_in_at', 'asc')->get();
+        // Apply Exact Filters from User Selection
+        $query = $event->participants();
+
+        $role = $request->query('role');
+        $attendance = $request->query('attendance');
+        $merchandise = $request->query('merchandise');
+        $status = $request->query('status');
+        $search = $request->query('q');
+
+        // Filter Role / VIP
+        if (!empty($role) && $role !== 'all') {
+            if ($role === 'vip' || $role === 'undangan') {
+                $query->where(function($q) {
+                    $q->where('role', 'LIKE', '%undangan%')
+                      ->orWhere('role', 'LIKE', '%vip%');
+                });
+            } else {
+                $query->where('role', 'LIKE', "%{$role}%");
+            }
+        }
+
+        // Filter Attendance
+        if (!empty($attendance) && $attendance !== 'all') {
+            if (in_array($attendance, ['hadir', 'selesai', 'venue_checked_in'])) {
+                $query->whereIn('status_venue', ['checked_in', 'selesai']);
+            } elseif ($attendance === 'belum' || $attendance === 'venue_unattended') {
+                $query->where('status_venue', 'unattended');
+            }
+        } elseif (!empty($status) && $status !== 'all') {
+            if ($status === 'venue_checked_in' || $status === 'selesai') {
+                $query->whereIn('status_venue', ['checked_in', 'selesai']);
+            } elseif ($status === 'venue_unattended') {
+                $query->where('status_venue', 'unattended');
+            }
+        }
+
+        // Filter Merchandise
+        if (!empty($merchandise) && $merchandise !== 'all') {
+            if ($merchandise === 'dapat' || $merchandise === 'eligible' || $merchandise === 'ya') {
+                $query->where('merchandise_eligible', true);
+            } elseif ($merchandise === 'sudah' || $merchandise === 'claimed') {
+                $query->where('merchandise_eligible', true)->where('merchandise_claimed', true);
+            } elseif ($merchandise === 'belum') {
+                $query->where('merchandise_eligible', true)->where('merchandise_claimed', false);
+            } elseif ($merchandise === 'tidak') {
+                $query->where('merchandise_eligible', false);
+            }
+        } elseif (!empty($status)) {
+            if ($status === 'merchandise_eligible') {
+                $query->where('merchandise_eligible', true);
+            } elseif ($status === 'merchandise_claimed') {
+                $query->where('merchandise_claimed', true);
+            }
+        }
+
+        // Search Filter
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%")
+                  ->orWhere('email', 'LIKE', "%{$search}%")
+                  ->orWhere('campus', 'LIKE', "%{$search}%")
+                  ->orWhere('role', 'LIKE', "%{$search}%")
+                  ->orWhere('ticket_code', 'LIKE', "%{$search}%")
+                  ->orWhere('barcode_number', 'LIKE', "%{$search}%");
+            });
+        }
+
+        // 2. Query Filtered Data
+        $allParticipants = (clone $query)->orderBy('created_at', 'asc')->get();
+        $completedParticipants = (clone $query)->whereIn('status_venue', ['checked_in', 'selesai'])->orderBy('venue_checked_in_at', 'asc')->get();
 
         // 3. Format Sheet 1 Rows
         $sheet1Rows = [];
@@ -51,6 +118,10 @@ class AdminExportController extends Controller
                 $p->barcode_number,
                 $p->name,
                 $p->email ?? '-',
+                $p->campus ?? $p->getCustomValue('campus', '-'),
+                $p->formatted_role,
+                $p->merchandise_eligible ? 'YA' : 'TIDAK',
+                $p->merchandise_claimed ? 'SUDAH DIAMBIL (' . ($p->merchandise_claimed_at ? $p->merchandise_claimed_at->format('H:i') : '') . ')' : ($p->merchandise_eligible ? 'BELUM DIAMBIL' : '-'),
             ];
 
             foreach ($dynamicKeys as $key) {
@@ -58,10 +129,8 @@ class AdminExportController extends Controller
             }
 
             $row[] = $p->created_at ? $p->created_at->format('Y-m-d H:i:s') : '-';
-            $row[] = $p->isCheckedInVenue() ? 'SUDAH MASUK' : 'BELUM MASUK';
+            $row[] = $p->isCompleted() ? 'SELESAI' : 'BELUM SELESAI';
             $row[] = $p->venue_checked_in_at ? $p->venue_checked_in_at->format('Y-m-d H:i:s') : '-';
-            $row[] = $p->isAttended() ? 'HADIR' : 'BELUM';
-            $row[] = $p->attended_at ? $p->attended_at->format('Y-m-d H:i:s') : '-';
 
             $sheet1Rows[] = $row;
         }
@@ -69,13 +138,17 @@ class AdminExportController extends Controller
         // 4. Format Sheet 2 Rows
         $sheet2Rows = [];
         $no2 = 1;
-        foreach ($venueParticipants as $p) {
+        foreach ($completedParticipants as $p) {
             $row = [
                 $no2++,
                 $p->ticket_code,
                 $p->barcode_number,
                 $p->name,
                 $p->email ?? '-',
+                $p->campus ?? $p->getCustomValue('campus', '-'),
+                $p->formatted_role,
+                $p->merchandise_eligible ? 'YA' : 'TIDAK',
+                $p->merchandise_claimed ? 'SUDAH DIAMBIL (' . ($p->merchandise_claimed_at ? $p->merchandise_claimed_at->format('H:i') : '') . ')' : ($p->merchandise_eligible ? 'BELUM DIAMBIL' : '-'),
             ];
 
             foreach ($dynamicKeys as $key) {
@@ -84,7 +157,7 @@ class AdminExportController extends Controller
 
             $row[] = $p->created_at ? $p->created_at->format('Y-m-d H:i:s') : '-';
             $row[] = $p->venue_checked_in_at ? $p->venue_checked_in_at->format('Y-m-d H:i:s') : '-';
-            $row[] = $p->isAttended() ? 'SUDAH ABSEN' : 'BELUM ABSEN';
+            $row[] = $p->isAttended() ? 'HADIR SESI' : 'BELUM';
             $row[] = $p->attended_at ? $p->attended_at->format('Y-m-d H:i:s') : '-';
 
             $sheet2Rows[] = $row;
@@ -93,19 +166,19 @@ class AdminExportController extends Controller
         // 5. Generate Multi-Sheet Excel
         $sheets = [
             [
-                'title' => 'Semua Pendaftar',
+                'title' => 'Hasil Filter (' . count($allParticipants) . ')',
                 'headers' => $sheet1Headers,
                 'rows' => $sheet1Rows,
             ],
             [
-                'title' => 'Masuk Venue',
+                'title' => 'Selesai Hadir (' . count($completedParticipants) . ')',
                 'headers' => $sheet2Headers,
                 'rows' => $sheet2Rows,
             ],
         ];
 
         $filePath = MultiSheetExcelExporter::createMultiSheetXlsx($sheets);
-        $fileName = 'Data_Peserta_' . Str::slug($event->slug) . '_' . date('Ymd_His') . '.xlsx';
+        $fileName = 'Data_Peserta_' . Str::slug($event->slug) . '_Filtered_' . date('Ymd_His') . '.xlsx';
 
         return response()->streamDownload(function () use ($filePath) {
             $fp = fopen($filePath, 'rb');
