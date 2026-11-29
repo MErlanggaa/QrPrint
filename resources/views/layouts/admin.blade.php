@@ -134,36 +134,40 @@
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
         <!-- Top bar -->
-        <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-xs sticky top-0 z-30">
-            <div class="flex items-center space-x-3">
-                <h1 class="text-base font-black text-slate-900 tracking-tight">@yield('page_title', 'Dashboard')</h1>
+        <header class="min-h-16 py-3 bg-white border-b border-slate-200 px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs sticky top-0 z-30">
+            <div class="flex items-center space-x-3 min-w-0">
+                <h1 class="text-sm sm:text-base font-black text-slate-900 tracking-tight truncate">@yield('page_title', 'Dashboard')</h1>
             </div>
 
-            <div class="flex items-center space-x-3">
+            <div class="flex flex-wrap items-center gap-2">
                 @yield('top_actions')
             </div>
         </header>
 
         <!-- Flash Messages -->
-        <div class="px-6 pt-4">
+        <div class="px-3 sm:px-6 pt-3 sm:pt-4">
             @if(session('success'))
                 <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl mb-4 flex items-center shadow-xs">
-                    <i class="fa-solid fa-circle-check text-emerald-500 text-lg mr-3"></i>
+                    <i class="fa-solid fa-circle-check text-emerald-500 text-lg mr-3 shrink-0"></i>
                     <div class="text-xs font-bold">{{ session('success') }}</div>
                 </div>
             @endif
 
             @if(session('error'))
                 <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl mb-4 flex items-center shadow-xs">
-                    <i class="fa-solid fa-circle-exclamation text-rose-500 text-lg mr-3"></i>
+                    <i class="fa-solid fa-circle-exclamation text-rose-500 text-lg mr-3 shrink-0"></i>
                     <div class="text-xs font-bold">{{ session('error') }}</div>
                 </div>
             @endif
         </div>
 
-        <main class="p-6">
+        <main class="p-3 sm:p-6 flex-1">
             @yield('content')
         </main>
+
+        <footer class="mt-auto px-4 sm:px-6 py-4 border-t border-slate-200 bg-white text-center sm:text-right text-[11px] text-slate-400">
+            SNMIP 2026 &copy; Developed by <span class="font-semibold text-slate-600">muhammaderlanggaputraw</span>
+        </footer>
     </div>
 
     @stack('scripts')

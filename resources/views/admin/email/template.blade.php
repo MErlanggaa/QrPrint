@@ -115,75 +115,51 @@
                 </form>
             </div>
 
-            <!-- 2. SMTP Connection Status & Uji Coba Pengiriman -->
-            <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-2xs space-y-4">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <!-- 2. Status Layanan Email (Privasi Terjaga, Tanpa Bocor .env) -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-2xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 flex items-center">
-                            <i class="fa-solid fa-server text-emerald-600 mr-2"></i> Status SMTP & Uji Coba Pengiriman
+                            <i class="fa-solid fa-shield-halved text-emerald-600 mr-2"></i> Status Layanan Pengiriman Email
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Konfigurasi SMTP pengiriman email barcode e-tiket.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Kredensial SMTP dilindungi oleh server dan tidak ditampilkan di panel.</p>
                     </div>
 
-                    @if(!empty($smtpConfig['host']) && $smtpConfig['host'] !== '127.0.0.1' && !empty($smtpConfig['username']))
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            <i class="fa-solid fa-check mr-1"></i> SMTP Terhubung
+                    @if($isSmtpConfigured)
+                        <span class="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
+                            <i class="fa-solid fa-check mr-1"></i> Layanan Email Aktif
                         </span>
                     @else
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                            <i class="fa-solid fa-circle-exclamation mr-1"></i> Perlu Setting .env
+                        <span class="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
+                            <i class="fa-solid fa-circle-exclamation mr-1"></i> Belum Dikonfigurasi
                         </span>
                     @endif
                 </div>
 
-                <!-- SMTP Parameter Badges -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]">
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-slate-400 block font-medium">MAIL_MAILER:</span>
-                        <strong class="text-slate-800">{{ $smtpConfig['mailer'] ?? 'smtp' }}</strong>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-slate-400 block font-medium">MAIL_HOST:</span>
-                        <strong class="text-slate-800">{{ $smtpConfig['host'] ?? '-' }}</strong>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-slate-400 block font-medium">MAIL_PORT:</span>
-                        <strong class="text-slate-800">{{ $smtpConfig['port'] ?? '-' }} ({{ $smtpConfig['encryption'] ?? 'tls' }})</strong>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-slate-400 block font-medium">MAIL_USERNAME:</span>
-                        <strong class="text-slate-800 truncate block">{{ $smtpConfig['username'] ?? '(Belum diset)' }}</strong>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-slate-400 block font-medium">PASSWORD:</span>
-                        <strong class="{{ $smtpConfig['has_password'] ? 'text-emerald-700' : 'text-amber-700' }}">
-                            {{ $smtpConfig['has_password'] ? '●●●●●●●● Terisi' : 'Kosong' }}
-                        </strong>
-                    </div>
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                        <span class="text-slate-400 block font-medium">FROM ADDRESS:</span>
-                        <strong class="text-slate-800 truncate block">{{ $smtpConfig['from_address'] ?? '-' }}</strong>
-                    </div>
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-start space-x-2.5">
+                    <i class="fa-solid fa-lock text-slate-400 mt-0.5 shrink-0"></i>
+                    <span>
+                        Pengiriman e-tiket barcode ke email peserta berjalan otomatis menggunakan konfigurasi server terenkripsi. Detail host dan akun pengirim disembunyikan demi keamanan.
+                    </span>
                 </div>
 
-                <!-- Test Email Form -->
+                {{-- Form Uji Coba Email (Dinonaktifkan / Dikomentari sesuai permintaan)
                 <form action="{{ route('admin.events.email.test', $event) }}" method="POST" onsubmit="handleTestMailSubmit()" class="pt-2 space-y-2.5">
                     @csrf
                     <label class="block font-bold text-slate-700 text-xs">
                         <i class="fa-solid fa-paper-plane text-blue-600 mr-1"></i> Uji Coba Pengiriman Barcode E-Tiket ke Email Anda:
                     </label>
-                    <div class="flex gap-2 text-xs">
+                    <div class="flex flex-col sm:flex-row gap-2 text-xs">
                         <input type="email" name="test_email" required placeholder="Masukkan email Gmail Anda..."
                             class="flex-1 px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-[#0f2b5c]">
-                        <button type="submit" id="testMailBtn" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition flex items-center shrink-0 cursor-pointer">
+                        <button type="submit" id="testMailBtn" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition flex items-center justify-center shrink-0 cursor-pointer">
                             <i class="fa-solid fa-envelope mr-1.5"></i> Kirim Email Uji Coba
                         </button>
                     </div>
 
-                    <!-- Loading Bar -->
                     <div id="testMailLoading" class="hidden space-y-1.5 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
                         <div class="flex items-center justify-between">
-                            <span><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menghubungkan ke smtp.gmail.com & mengirim email...</span>
+                            <span><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim email...</span>
                             <span class="animate-pulse">Mohon Tunggu</span>
                         </div>
                         <div class="w-full bg-emerald-200 rounded-full h-1.5 overflow-hidden">
@@ -201,23 +177,7 @@
                         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
                     }
                 </script>
-
-                <!-- Panduan Singkat SMTP -->
-                <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5 leading-relaxed">
-                    <strong class="text-slate-800 flex items-center"><i class="fa-solid fa-info-circle text-blue-600 mr-1.5"></i> Cara Menghubungkan Gmail SMTP di File .env:</strong>
-                    <div>1. Buka file <code>.env</code> di root folder proyek aplikasi.</div>
-                    <div>2. Pastikan baris email diisi seperti ini:
-                        <pre class="mt-1 p-2 bg-slate-900 text-amber-300 rounded text-[11px] font-mono overflow-x-auto">MAIL_MAILER=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=emailpanitia@gmail.com
-MAIL_PASSWORD=xxxx-xxxx-xxxx-xxxx  # Gunakan 16-digit Google App Password
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=emailpanitia@gmail.com
-MAIL_FROM_NAME="Panitia SNMIP 2026"</pre>
-                    </div>
-                    <div>3. <em>Tips Gmail App Password:</em> Buka akun Google &rarr; Keamanan &rarr; Verifikasi 2 Langkah &rarr; Buat <strong>Sandi Aplikasi (App Password)</strong>.</div>
-                </div>
+                --}}
             </div>
 
         </div>

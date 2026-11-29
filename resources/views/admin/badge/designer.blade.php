@@ -85,8 +85,8 @@
                 </div>
 
                 <!-- Simulation Wrapper -->
-                <div class="flex justify-center p-6 bg-slate-800 rounded-xl overflow-hidden">
-                    <div id="virtualSticker" class="bg-white text-black p-3.5 flex flex-row items-center justify-between select-none shadow-lg border border-dashed border-slate-300" style="width: 302px; height: 151px;">
+                <div class="flex justify-center p-3 sm:p-6 bg-slate-800 rounded-xl overflow-x-auto">
+                    <div id="virtualSticker" class="bg-white text-black p-3.5 flex flex-row items-center justify-between select-none shadow-lg border border-dashed border-slate-300 shrink-0" style="width: 302px; height: 151px;">
                         <!-- Kiri: Nama, Kampus, Role (Auto-Fit Tanpa Titik-Titik) -->
                         <div class="flex-1 flex flex-col justify-center pr-2 min-w-0 overflow-hidden">
                             <div id="prevName" class="font-black text-sm uppercase leading-tight text-black tracking-tight break-words" style="font-size: 14px;">

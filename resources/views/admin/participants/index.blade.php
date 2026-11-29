@@ -4,20 +4,20 @@
 @section('page_title', 'Data Tamu & Peserta: ' . $event->title)
 
 @section('top_actions')
-    <div class="flex items-center space-x-2">
+    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
         <!-- Tambah Peserta Manual Button -->
-        <button type="button" onclick="openCreateModal()" class="px-3.5 py-2 rounded-lg bg-[#0f2b5c] hover:bg-[#1b4d89] text-white font-semibold text-xs transition flex items-center cursor-pointer shadow-xs">
-            <i class="fa-solid fa-user-plus mr-2 text-amber-300"></i> Tambah Tamu / Peserta
+        <button type="button" onclick="openCreateModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-[#0f2b5c] hover:bg-[#1b4d89] text-white font-semibold text-[11px] sm:text-xs transition flex items-center cursor-pointer shadow-xs">
+            <i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i> Tambah Tamu
         </button>
 
         <!-- Upload Excel Button -->
-        <button type="button" onclick="document.getElementById('uploadExcelModal').classList.remove('hidden')" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition flex items-center cursor-pointer shadow-xs">
-            <i class="fa-solid fa-file-arrow-up mr-2 text-amber-400"></i> Upload Excel Tamu
+        <button type="button" onclick="document.getElementById('uploadExcelModal').classList.remove('hidden')" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] sm:text-xs transition flex items-center cursor-pointer shadow-xs">
+            <i class="fa-solid fa-file-arrow-up mr-1.5 text-amber-400"></i> Upload Excel
         </button>
 
         <!-- Filter-Aware 2-Sheet Excel Download Button -->
-        <a href="{{ route('admin.events.export-excel', array_merge(['event' => $event->id], request()->query())) }}" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition flex items-center shadow-xs" title="Download Excel 2 Sheet sesuai filter yang sedang aktif">
-            <i class="fa-solid fa-file-excel mr-2 text-emerald-200"></i> Download Excel Sesuai Filter ({{ $stats['filtered_count'] }} Data)
+        <a href="{{ route('admin.events.export-excel', array_merge(['event' => $event->id], request()->query())) }}" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-[11px] sm:text-xs transition flex items-center shadow-xs" title="Download Excel 2 Sheet sesuai filter yang sedang aktif">
+            <i class="fa-solid fa-file-excel mr-1.5 text-emerald-200"></i> Download Excel ({{ $stats['filtered_count'] }})
         </a>
     </div>
 @endsection
@@ -312,7 +312,7 @@
 
 <!-- Upload Excel Modal -->
 <div id="uploadExcelModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-xl max-w-md w-full p-4 sm:p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-3">
             <h3 class="text-base font-bold text-slate-900">Upload Data Tamu (Excel / CSV)</h3>
             <button type="button" onclick="document.getElementById('uploadExcelModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
@@ -357,7 +357,7 @@
 
 <!-- 1. Modal Tambah Tamu / Peserta (Create Modal) -->
 <div id="createParticipantModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
             <div>
                 <h3 class="text-base font-bold text-slate-900">Tambah Tamu / Peserta Baru</h3>
@@ -426,7 +426,7 @@
 
 <!-- 2. Modal Edit Tamu / Peserta (Edit Modal) -->
 <div id="editParticipantModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
             <div>
                 <h3 class="text-base font-bold text-slate-900">Edit Data Tamu / Peserta</h3>
@@ -507,7 +507,7 @@
 
 <!-- 3. Modal Konfirmasi Hapus (Delete Modal) -->
 <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
+    <div class="bg-white rounded-xl max-w-sm w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-center max-h-[90vh] overflow-y-auto">
         <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
             <i class="fa-solid fa-trash-can"></i>
         </div>
@@ -531,7 +531,7 @@
 
 <!-- 4. Modal Push Barcode E-Tiket ke Gmail (Resend Ticket Modal) -->
 <div id="resendTicketModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-xl max-w-md w-full p-4 sm:p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
             <div>
                 <h3 class="text-base font-bold text-slate-900 flex items-center">

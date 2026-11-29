@@ -148,7 +148,7 @@
                     <div class="text-slate-500 text-xs mt-0.5">Politeknik APP Jakarta &bull; MNC University &bull; MNP &bull; UNIBI</div>
                 </div>
                 <div class="text-[11px] text-slate-400">
-                    Sistem Registrasi & Verifikasi Barcode Tiket &copy; 2026
+                    Sistem Registrasi & Verifikasi Barcode Tiket &copy; 2026 &bull; Developed by <span class="font-semibold text-slate-600">muhammaderlanggaputraw</span>
                 </div>
             </div>
         </div>

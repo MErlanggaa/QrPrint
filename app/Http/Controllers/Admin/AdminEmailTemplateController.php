@@ -19,17 +19,11 @@ class AdminEmailTemplateController extends Controller
     {
         $template = $event->resolved_email_template;
 
-        // Current SMTP Configuration Status (Masked for security)
-        $smtpConfig = [
-            'mailer' => config('mail.default'),
-            'host' => config('mail.mailers.smtp.host'),
-            'port' => config('mail.mailers.smtp.port'),
-            'username' => config('mail.mailers.smtp.username'),
-            'has_password' => !empty(config('mail.mailers.smtp.password')),
-            'encryption' => config('mail.mailers.smtp.encryption'),
-            'from_address' => config('mail.from.address'),
-            'from_name' => config('mail.from.name'),
-        ];
+        // Check SMTP readiness without exposing sensitive .env credentials
+        $isSmtpConfigured = !empty(config('mail.mailers.smtp.host'))
+            && config('mail.mailers.smtp.host') !== '127.0.0.1'
+            && !empty(config('mail.mailers.smtp.username'))
+            && !empty(config('mail.mailers.smtp.password'));
 
         // Sample dummy participant for live preview
         $sampleParticipant = new Participant([
@@ -43,7 +37,7 @@ class AdminEmailTemplateController extends Controller
         ]);
 
         return view('admin.email.template', compact(
-            'event', 'template', 'smtpConfig', 'sampleParticipant'
+            'event', 'template', 'isSmtpConfigured', 'sampleParticipant'
         ));
     }
 
