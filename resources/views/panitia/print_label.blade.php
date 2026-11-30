@@ -218,6 +218,26 @@
     } elseif ($campusLen > 20) {
         $campusSize = '2.8mm';
     }
+
+    // Resolve role label from config
+    $roleLower = strtolower($role);
+    if (str_contains($roleLower, 'panitia')) {
+        $printedRole = $config['role_label_panitia'] ?? 'PANITIA';
+    } elseif (str_contains($roleLower, 'undangan')) {
+        $printedRole = $config['role_label_undangan'] ?? 'UNDANGAN';
+    } elseif (str_contains($roleLower, 'peserta')) {
+        $printedRole = $config['role_label_peserta'] ?? 'PESERTA';
+    } else {
+        $printedRole = !empty($config['role_label_default']) ? $config['role_label_default'] : $role;
+    }
+
+    // Role font size from config
+    $roleFontSize = match($config['role_font_size'] ?? 'normal') {
+        'small'  => '3.2mm',
+        'large'  => '5mm',
+        'xlarge' => '6.5mm',
+        default  => '3.8mm',
+    };
 @endphp
 
     <!-- 80mm x 40mm Thermal Label Sticker -->
@@ -231,7 +251,7 @@
                 {{ $campus }}
             </div>
             <div class="role-badge-row">
-                <span class="participant-role">{{ $role }}</span>
+                <span class="participant-role" style="font-size: {{ $roleFontSize }};">{{ $printedRole }}</span>
             </div>
         </div>
 

@@ -93,7 +93,8 @@ class Participant extends Model
         $lower = strtolower($role);
 
         if (str_contains($lower, 'panitia')) return 'PANITIA';
-        if (str_contains($lower, 'narasumber') || str_contains($lower, 'speaker')) return 'NARASUMBER';
+        // Narasumber/Speaker dikategorikan sebagai UNDANGAN
+        if (str_contains($lower, 'narasumber') || str_contains($lower, 'speaker')) return 'UNDANGAN';
         if (str_contains($lower, 'undangan') || str_contains($lower, 'vip') || str_contains($lower, 'guest')) return 'UNDANGAN';
         return 'PESERTA';
     }

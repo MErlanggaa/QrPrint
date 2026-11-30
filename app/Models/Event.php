@@ -78,6 +78,11 @@ class Event extends Model
             'label_width_mm' => 58,
             'font_size' => 'normal',
             'alignment' => 'center',
+            'role_font_size' => 'normal',
+            'role_label_peserta' => 'PESERTA',
+            'role_label_panitia' => 'PANITIA',
+            'role_label_undangan' => 'UNDANGAN',
+            'role_label_default' => '',
         ];
 
         return array_merge($default, $this->label_config ?? []);

@@ -51,11 +51,47 @@
                         </div>
 
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1.5">Ukuran Barcode Pojok Kanan</label>
-                            <select id="selectQrSize" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
-                                <option value="small">Kecil (14 mm)</option>
-                                <option value="normal" selected>Sedang (16 mm)</option>
+                            <label class="block font-bold text-slate-700 mb-1.5">Ukuran Huruf Status/Role</label>
+                            <select id="selectRoleSize" name="role_font_size" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                                <option value="small"  {{ ($config['role_font_size'] ?? 'normal') === 'small'  ? 'selected' : '' }}>Kecil (3.2mm)</option>
+                                <option value="normal" {{ ($config['role_font_size'] ?? 'normal') === 'normal' ? 'selected' : '' }}>Normal (3.8mm)</option>
+                                <option value="large"  {{ ($config['role_font_size'] ?? 'normal') === 'large'  ? 'selected' : '' }}>Besar (5mm — Menonjol)</option>
+                                <option value="xlarge" {{ ($config['role_font_size'] ?? 'normal') === 'xlarge' ? 'selected' : '' }}>Sangat Besar (6.5mm)</option>
                             </select>
+                        </div>
+                    </div>
+
+                    {{-- Teks Label Per-Role --}}
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                        <div class="font-bold text-slate-700 text-xs flex items-center">
+                            <i class="fa-solid fa-tag mr-1.5 text-[#0f2b5c]"></i>
+                            Kustomisasi Teks Status / Role di Stiker
+                        </div>
+                        <p class="text-[11px] text-slate-400">Teks ini yang tercetak di bawah nama peserta. Isi sesuai kebutuhan acara.</p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Label untuk PESERTA</label>
+                                <input type="text" name="role_label_peserta" value="{{ $config['role_label_peserta'] ?? 'PESERTA' }}"
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold uppercase focus:outline-none focus:border-[#0f2b5c]">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Label untuk PANITIA</label>
+                                <input type="text" name="role_label_panitia" value="{{ $config['role_label_panitia'] ?? 'PANITIA' }}"
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold uppercase focus:outline-none focus:border-[#0f2b5c]">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Label untuk UNDANGAN</label>
+                                <input type="text" name="role_label_undangan" value="{{ $config['role_label_undangan'] ?? 'UNDANGAN' }}"
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold uppercase focus:outline-none focus:border-[#0f2b5c]">
+                                <p class="text-[10px] text-slate-400 mt-0.5">* Termasuk Narasumber & VIP</p>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Label Role Lainnya (default)</label>
+                                <input type="text" name="role_label_default" value="{{ $config['role_label_default'] ?? '' }}"
+                                    placeholder="Kosong = gunakan teks role asli"
+                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold focus:outline-none focus:border-[#0f2b5c]">
+                            </div>
                         </div>
                     </div>
 
@@ -127,6 +163,15 @@
     document.addEventListener('DOMContentLoaded', () => {
         initQr();
         document.getElementById('selectFontSize').addEventListener('change', updateFont);
+        document.getElementById('selectRoleSize').addEventListener('change', updateRoleSize);
+
+        // Live sync role label text to preview
+        const roleInput = document.querySelector('input[name="role_label_peserta"]');
+        if (roleInput) {
+            roleInput.addEventListener('input', function() {
+                document.getElementById('prevRole').textContent = this.value || 'PESERTA';
+            });
+        }
     });
 
     function initQr() {
@@ -153,6 +198,13 @@
         } else {
             nameEl.style.fontSize = '14px';
         }
+    }
+
+    function updateRoleSize() {
+        const val = document.getElementById('selectRoleSize').value;
+        const roleEl = document.getElementById('prevRole');
+        const sizes = { small: '10px', normal: '12px', large: '16px', xlarge: '20px' };
+        roleEl.style.fontSize = sizes[val] || '12px';
     }
 
     function printSampleLabel() {
