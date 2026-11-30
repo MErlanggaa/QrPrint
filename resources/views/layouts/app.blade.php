@@ -50,16 +50,13 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6">
             <div class="flex justify-between h-16 items-center">
                 <!-- Brand / Logo -->
-                <a href="{{ route('home') }}" class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-lg bg-[#0f2b5c] text-white flex items-center justify-center font-bold text-lg">
-                        <i class="fa-solid fa-gear text-amber-400"></i>
-                    </div>
+                <a href="{{ route('home') }}" class="flex items-center space-x-2.5">
                     <div>
                         <div class="flex items-center space-x-2">
-                            <span class="font-extrabold text-base text-slate-900 tracking-tight">SNMIP 2026</span>
-                            <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-semibold border border-slate-200">Seminar Nasional</span>
+                            <span class="font-extrabold text-base text-[#0f2b5c] tracking-tight">SNMIP 2026</span>
+                            <span class="text-[10px] bg-[#0f2b5c]/10 text-[#0f2b5c] px-1.5 py-0.5 rounded font-semibold border border-[#0f2b5c]/20">Seminar Nasional</span>
                         </div>
-                        <span class="text-[11px] text-slate-500 font-medium block">Politeknik APP Jakarta &bull; MNC University</span>
+                        <span class="text-[11px] text-slate-400 font-medium block">Politeknik APP Jakarta &bull; MNC University</span>
                     </div>
                 </a>
 
