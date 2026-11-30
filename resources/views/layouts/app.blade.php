@@ -145,7 +145,7 @@
                     <div class="text-slate-500 text-xs mt-0.5">Politeknik APP Jakarta &bull; MNC University &bull; MNP &bull; UNIBI</div>
                 </div>
                 <div class="text-[11px] text-slate-400">
-                    Sistem Registrasi & Verifikasi Barcode Tiket &copy; 2026 &bull; Developed by <span class="font-semibold text-slate-600">muhammaderlanggaputraw</span>
+                    Sistem Registrasi & Verifikasi Barcode Tiket &copy; 2026 &bull; Developed by <a href="https://www.linkedin.com/in/muhammad-erlangga-putra-witanto-bb4249288" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-600 hover:text-[#0f2b5c] hover:underline transition">muhammaderlanggaputraw</a>
                 </div>
             </div>
         </div>

@@ -183,7 +183,7 @@
         </main>
 
         <footer class="mt-auto px-4 sm:px-6 py-4 border-t border-slate-200 bg-white text-center sm:text-right text-[11px] text-slate-400">
-            SNMIP 2026 &copy; Developed by <span class="font-semibold text-slate-600">muhammaderlanggaputraw</span>
+            SNMIP 2026 &copy; Developed by <a href="https://www.linkedin.com/in/muhammad-erlangga-putra-witanto-bb4249288" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-600 hover:text-[#0f2b5c] hover:underline transition">muhammaderlanggaputraw</a>
         </footer>
     </div>
 
