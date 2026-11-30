@@ -22,6 +22,8 @@ Route::get('/daftar/{slug}', [RegistrationController::class, 'showForm'])->name(
 Route::post('/daftar/{slug}', [RegistrationController::class, 'store'])->name('public.register.store');
 Route::get('/tiket/{slug}/{ticket_code}', [RegistrationController::class, 'showTicket'])->name('public.ticket');
 Route::get('/cari-tiket', [RegistrationController::class, 'searchTicket'])->name('public.ticket.search');
+Route::get('/absen-online/{slug}', [RegistrationController::class, 'showOnlineCheckin'])->name('public.online-checkin');
+Route::post('/absen-online/{slug}', [RegistrationController::class, 'processOnlineCheckin'])->name('public.online-checkin.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -45,6 +47,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/panitia/scan-absensi', [GateScannerController::class, 'scanAbsensi'])->name('panitia.scan-absensi');
     Route::post('/api/scan-absensi', [GateScannerController::class, 'processScanAbsensi'])->name('api.scan-absensi');
+
+    Route::get('/panitia/qr-online', [GateScannerController::class, 'qrOnline'])->name('panitia.qr-online');
+    Route::post('/panitia/qr-online/{event}/toggle', [GateScannerController::class, 'toggleOnlineCheckin'])->name('panitia.qr-online.toggle');
+    Route::post('/panitia/qr-online/{event}/regenerate', [GateScannerController::class, 'regenerateOnlineToken'])->name('panitia.qr-online.regenerate');
 });
 
 /*

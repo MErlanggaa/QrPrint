@@ -17,12 +17,15 @@ class Event extends Model
         'location',
         'event_date',
         'is_active',
+        'online_checkin_active',
+        'online_checkin_token',
         'label_config',
         'email_template',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'online_checkin_active' => 'boolean',
         'label_config' => 'array',
         'email_template' => 'array',
         'event_date' => 'date',

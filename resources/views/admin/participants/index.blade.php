@@ -197,10 +197,19 @@
                                 {{ $p->campus ?? $p->getCustomValue('campus', 'MNC UNIVERSITY') }}
                             </td>
 
-                            <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-800 border border-slate-200">
+                            <td class="py-3 px-4 space-y-1">
+                                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-800 border border-slate-200">
                                     {{ $p->formatted_role }}
                                 </span>
+                                @if(($p->attendance_mode ?? 'offline') === 'online')
+                                    <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i class="fa-solid fa-laptop mr-0.5"></i> ONLINE
+                                    </span>
+                                @else
+                                    <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-50 text-[#0f2b5c] border border-blue-200">
+                                        <i class="fa-solid fa-building-user mr-0.5"></i> OFFLINE
+                                    </span>
+                                @endif
                             </td>
 
                             <!-- Merchandise Status -->
@@ -236,6 +245,10 @@
                                         <button type="submit" title="Klik untuk membatalkan status selesai" class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-700 hover:bg-emerald-800 text-white transition">
                                             SELESAI ({{ $p->venue_checked_in_at ? $p->venue_checked_in_at->format('H:i') : '' }})
                                         </button>
+                                    @elseif($p->isAttended() && ($p->attendance_mode ?? 'offline') === 'online')
+                                        <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                            <i class="fa-solid fa-laptop mr-1"></i> HADIR ONLINE ({{ $p->attended_at ? $p->attended_at->format('H:i') : '' }})
+                                        </span>
                                     @else
                                         <button type="submit" title="Klik untuk tandai selesai" class="px-2.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 transition">
                                             Belum Selesai

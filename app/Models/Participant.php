@@ -18,6 +18,7 @@ class Participant extends Model
         'email',
         'campus',
         'role',
+        'attendance_mode',
         'merchandise_eligible',
         'merchandise_claimed',
         'merchandise_claimed_at',

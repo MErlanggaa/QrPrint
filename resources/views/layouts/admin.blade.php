@@ -100,6 +100,11 @@
                 <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-xs text-slate-500"></i>
             </a>
 
+            <a href="{{ route('panitia.qr-online') }}" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('panitia.qr-online') ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-emerald-300 hover:bg-slate-800 hover:text-emerald-200' }}">
+                <i class="fa-solid fa-qrcode w-5 text-center mr-3 text-sm {{ request()->routeIs('panitia.qr-online') ? 'text-slate-950' : 'text-emerald-400' }}"></i>
+                QR Absensi Online
+            </a>
+
             <div class="pt-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold px-3 py-1">Akses Publik</div>
 
             <a href="{{ route('home') }}" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white transition">

@@ -68,10 +68,22 @@
                 </div>
                 @endif
                 <div class="py-2.5 flex justify-between items-center">
+                    <span class="text-slate-500 font-medium">Mode Kehadiran:</span>
+                    @if(($participant->attendance_mode ?? 'offline') === 'online')
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <i class="fa-solid fa-laptop mr-1"></i> ONLINE (DARING)
+                        </span>
+                    @else
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-blue-100 text-[#0f2b5c] border border-blue-200">
+                            <i class="fa-solid fa-building-user mr-1"></i> OFFLINE (LOKASI)
+                        </span>
+                    @endif
+                </div>
+                <div class="py-2.5 flex justify-between items-center">
                     <span class="text-slate-500 font-medium">Status Verifikasi:</span>
-                    @if($participant->isCompleted())
+                    @if($participant->isAttended() || $participant->isCompleted())
                         <span class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-600 text-white">
-                            <i class="fa-solid fa-check mr-1"></i> SELESAI
+                            <i class="fa-solid fa-check mr-1"></i> HADIR ({{ strtoupper($participant->attendance_mode ?? 'OFFLINE') }})
                         </span>
                     @else
                         <span class="px-2.5 py-1 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
@@ -81,11 +93,15 @@
                 </div>
             </div>
 
-            <!-- Petunjuk Meja Registrasi -->
+            <!-- Petunjuk Meja Registrasi / Absensi -->
             <div class="mt-5 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-start space-x-2">
                 <i class="fa-solid fa-circle-info text-slate-400 text-sm mt-0.5 shrink-0"></i>
                 <div class="leading-relaxed">
-                    <strong>Petunjuk di Lokasi Acara:</strong> Tunjukkan barcode ini kepada panitia di Meja Registrasi (Auditorium MNC University). Setelah barcode di-scan, status Anda otomatis berubah menjadi <strong>Selesai</strong> dan stiker ID Card resmi Anda akan langsung dicetak.
+                    @if(($participant->attendance_mode ?? 'offline') === 'online')
+                        <strong>Petunjuk Peserta Online:</strong> Simpan <strong>Kode Tiket ({{ $participant->ticket_code }})</strong> dan Email Anda. Saat acara online berlangsung, scan QR Code yang ditampilkan oleh panitia di layar Zoom/Meet lalu masukkan Email & Kode Tiket Anda untuk mencatat kehadiran.
+                    @else
+                        <strong>Petunjuk di Lokasi Acara:</strong> Tunjukkan barcode ini kepada panitia di Meja Registrasi (Auditorium MNC University). Setelah barcode di-scan, status Anda otomatis berubah menjadi <strong>Selesai</strong> dan stiker ID Card resmi Anda akan langsung dicetak.
+                    @endif
                 </div>
             </div>
         </div>

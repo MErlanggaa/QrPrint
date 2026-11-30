@@ -58,10 +58,11 @@ class RegistrationController extends Controller
             return back()->with('error', 'Pendaftaran untuk kegiatan ini sudah ditutup.');
         }
 
-        // Base validation rules: Nama and Email are compulsory core fields
+        // Base validation rules: Nama, Email, and Mode Kehadiran are compulsory core fields
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
+            'attendance_mode' => ['required', 'in:offline,online'],
         ];
 
         // Dynamic validation rules from event fields
@@ -90,6 +91,8 @@ class RegistrationController extends Controller
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi untuk pengiriman barcode tiket.',
             'email.email' => 'Format alamat email tidak valid.',
+            'attendance_mode.required' => 'Pilih mode kehadiran (Offline atau Online).',
+            'attendance_mode.in' => 'Mode kehadiran tidak valid.',
         ]);
 
         $cleanEmail = strtolower(trim($validated['email']));
@@ -114,6 +117,7 @@ class RegistrationController extends Controller
             // link this email to them and send their barcode (preserving their role & merchandise!)
             if (empty($existingName->email)) {
                 $existingName->email = $cleanEmail;
+                $existingName->attendance_mode = $validated['attendance_mode'];
                 if (!empty($campus) && $existingName->campus === 'MNC UNIVERSITY') {
                     $existingName->campus = $campus;
                 }
@@ -170,6 +174,7 @@ class RegistrationController extends Controller
             'email' => $cleanEmail,
             'campus' => $campus,
             'role' => $role,
+            'attendance_mode' => $validated['attendance_mode'],
             'merchandise_eligible' => false,
             'merchandise_claimed' => false,
             'custom_data' => $customData,
@@ -227,5 +232,101 @@ class RegistrationController extends Controller
         }
 
         return view('public.ticket_lookup', compact('query', 'results'));
+    }
+
+    /**
+     * Show Online Self Check-in page (opened by scanning Panitia's QR Code).
+     */
+    public function showOnlineCheckin(Request $request, string $slug)
+    {
+        $event = Event::where('slug', $slug)->firstOrFail();
+        $token = (string) $request->query('token', '');
+
+        $isTokenValid = !empty($event->online_checkin_token) && hash_equals($event->online_checkin_token, $token);
+        $cookieKey = 'online_checkin_event_' . $event->id;
+        $lockedTicketCode = $request->cookie($cookieKey);
+        $lockedParticipant = null;
+
+        if ($lockedTicketCode) {
+            $lockedParticipant = Participant::where('event_id', $event->id)
+                ->where('ticket_code', $lockedTicketCode)
+                ->first();
+        }
+
+        return view('public.online_checkin', compact(
+            'event',
+            'token',
+            'isTokenValid',
+            'lockedParticipant'
+        ));
+    }
+
+    /**
+     * Process Online Self Check-in (Email + Ticket Code + 1-Device Lock).
+     */
+    public function processOnlineCheckin(Request $request, string $slug)
+    {
+        $event = Event::where('slug', $slug)->firstOrFail();
+        $token = (string) $request->input('token', '');
+
+        if (empty($event->online_checkin_token) || !hash_equals($event->online_checkin_token, $token)) {
+            return back()->with('error', 'QR Code atau link absensi tidak valid / sudah diperbarui oleh panitia. Silakan scan ulang QR terbaru.');
+        }
+
+        if (!$event->online_checkin_active) {
+            return back()->with('error', 'Absensi Online sedang ditutup oleh panitia.');
+        }
+
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'ticket_code' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'ticket_code.required' => 'Kode Tiket wajib diisi (lihat di email e-tiket Anda).',
+        ]);
+
+        $cleanEmail = strtolower(trim($validated['email']));
+        $cleanTicket = strtoupper(trim($validated['ticket_code']));
+
+        // 1. Device Lock check via cookie
+        $cookieKey = 'online_checkin_event_' . $event->id;
+        $existingDeviceTicket = $request->cookie($cookieKey);
+        if ($existingDeviceTicket && strtoupper($existingDeviceTicket) !== $cleanTicket) {
+            return back()->withInput()->with('error', 'Perangkat ini sudah digunakan untuk absensi online peserta lain (1 perangkat = 1 absen).');
+        }
+
+        // 2. Match Email + Ticket Code / Barcode Number
+        $participant = Participant::where('event_id', $event->id)
+            ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanEmail])
+            ->where(function ($q) use ($cleanTicket) {
+                $q->whereRaw('UPPER(TRIM(ticket_code)) = ?', [$cleanTicket])
+                  ->orWhere('barcode_number', $cleanTicket);
+            })
+            ->first();
+
+        if (!$participant) {
+            return back()->withInput()->with('error', 'Kombinasi Email dan Kode Tiket tidak cocok atau belum terdaftar. Pastikan Anda menggunakan Email & Kode Tiket (TKT-...) dari inbox email Anda.');
+        }
+
+        // 3. Check if already checked in offline at venue
+        if ($participant->isCompleted()) {
+            return back()->withInput()->with('error', 'Anda sudah tercatat hadir secara Offline di lokasi acara.');
+        }
+
+        // 4. Mark attendance as present (Online) if not yet attended
+        if (!$participant->isAttended()) {
+            $participant->update([
+                'attendance_mode' => 'online',
+                'status_attendance' => 'present',
+                'attended_at' => now(),
+            ]);
+        }
+
+        $cookie = cookie($cookieKey, $participant->ticket_code, 60 * 24);
+
+        return redirect()->route('public.online-checkin', ['slug' => $event->slug, 'token' => $token])
+            ->withCookie($cookie)
+            ->with('success', "Absensi Online berhasil! Terima kasih {$participant->name}, kehadiran Anda telah dicatat.");
     }
 }

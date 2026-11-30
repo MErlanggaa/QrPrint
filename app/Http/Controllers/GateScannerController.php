@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Participant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class GateScannerController extends Controller
 {
@@ -273,5 +274,67 @@ class GateScannerController extends Controller
                 'merchandise_eligible' => $participant->isMerchandiseEligible(),
             ],
         ]);
+    }
+
+    /**
+     * Display QR Code for Online Participants to scan (Panitia Screen Share).
+     */
+    public function qrOnline(Request $request)
+    {
+        $event = Event::where('is_active', true)->first() ?? Event::first();
+
+        if (!$event) {
+            return redirect()->route('admin.dashboard')->with('error', 'Belum ada event aktif.');
+        }
+
+        if (empty($event->online_checkin_token)) {
+            $event->update(['online_checkin_token' => Str::random(24)]);
+        }
+
+        $checkinUrl = route('public.online-checkin', [
+            'slug' => $event->slug,
+            'token' => $event->online_checkin_token,
+        ]);
+
+        $totalOnlineRegistered = Participant::where('event_id', $event->id)
+            ->where('attendance_mode', 'online')
+            ->count();
+
+        $totalOnlineAttended = Participant::where('event_id', $event->id)
+            ->where('attendance_mode', 'online')
+            ->whereIn('status_attendance', ['present', 'selesai'])
+            ->count();
+
+        return view('panitia.qr_online', compact(
+            'event',
+            'checkinUrl',
+            'totalOnlineRegistered',
+            'totalOnlineAttended'
+        ));
+    }
+
+    /**
+     * Toggle Online Check-in open/closed.
+     */
+    public function toggleOnlineCheckin(Event $event)
+    {
+        $event->update([
+            'online_checkin_active' => !$event->online_checkin_active,
+        ]);
+
+        $statusText = $event->online_checkin_active ? 'DIBUKA' : 'DITUTUP';
+        return back()->with('success', "Absensi Online berhasil {$statusText}.");
+    }
+
+    /**
+     * Regenerate QR Token for Online Check-in (invalidates old shared links/screenshots).
+     */
+    public function regenerateOnlineToken(Event $event)
+    {
+        $event->update([
+            'online_checkin_token' => Str::random(24),
+        ]);
+
+        return back()->with('success', 'Token & QR Code Absensi Online berhasil diperbarui. QR lama tidak lagi berlaku.');
     }
 }

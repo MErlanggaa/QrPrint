@@ -25,14 +25,14 @@ class AdminExportController extends Controller
 
         // Sheet 1 Headers: Data Tamu & Peserta
         $sheet1Headers = array_merge(
-            ['No', 'Kode Tiket', 'Nomor Barcode', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Hak Merchandise', 'Status Ambil Merchandise'],
+            ['No', 'Kode Tiket', 'Nomor Barcode', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Mode Kehadiran', 'Hak Merchandise', 'Status Ambil Merchandise'],
             $dynamicHeaders,
             ['Waktu Registrasi', 'Status Kehadiran', 'Waktu Verifikasi']
         );
 
         // Sheet 2 Headers: Selesai Hadir
         $sheet2Headers = array_merge(
-            ['No', 'Kode Tiket', 'Nomor Barcode (Stiker)', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Hak Merchandise', 'Status Ambil Merchandise'],
+            ['No', 'Kode Tiket', 'Nomor Barcode (Stiker)', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Mode Kehadiran', 'Hak Merchandise', 'Status Ambil Merchandise'],
             $dynamicHeaders,
             ['Waktu Registrasi', 'Waktu Selesai Verifikasi', 'Status Absensi Sesi', 'Waktu Sesi']
         );
@@ -106,12 +106,19 @@ class AdminExportController extends Controller
 
         // 2. Query Filtered Data
         $allParticipants = (clone $query)->orderBy('created_at', 'asc')->get();
-        $completedParticipants = (clone $query)->whereIn('status_venue', ['checked_in', 'selesai'])->orderBy('venue_checked_in_at', 'asc')->get();
+        $completedParticipants = (clone $query)
+            ->where(function ($q) {
+                $q->whereIn('status_venue', ['checked_in', 'selesai'])
+                  ->orWhereIn('status_attendance', ['present', 'selesai']);
+            })
+            ->orderBy('venue_checked_in_at', 'asc')
+            ->get();
 
         // 3. Format Sheet 1 Rows
         $sheet1Rows = [];
         $no1 = 1;
         foreach ($allParticipants as $p) {
+            $modeLabel = strtoupper($p->attendance_mode ?? 'offline');
             $row = [
                 $no1++,
                 $p->ticket_code,
@@ -120,6 +127,7 @@ class AdminExportController extends Controller
                 $p->email ?? '-',
                 $p->campus ?? $p->getCustomValue('campus', '-'),
                 $p->formatted_role,
+                $modeLabel,
                 $p->merchandise_eligible ? 'YA' : 'TIDAK',
                 $p->merchandise_claimed ? 'SUDAH DIAMBIL (' . ($p->merchandise_claimed_at ? $p->merchandise_claimed_at->format('H:i') : '') . ')' : ($p->merchandise_eligible ? 'BELUM DIAMBIL' : '-'),
             ];
@@ -128,9 +136,18 @@ class AdminExportController extends Controller
                 $row[] = $p->getCustomValue($key, '-');
             }
 
+            $statusLabel = 'BELUM SELESAI';
+            if ($p->isCompleted()) {
+                $statusLabel = 'SELESAI (OFFLINE)';
+            } elseif ($p->isAttended()) {
+                $statusLabel = 'HADIR (ONLINE)';
+            }
+
+            $verifiedAt = $p->venue_checked_in_at ?? $p->attended_at;
+
             $row[] = $p->created_at ? $p->created_at->format('Y-m-d H:i:s') : '-';
-            $row[] = $p->isCompleted() ? 'SELESAI' : 'BELUM SELESAI';
-            $row[] = $p->venue_checked_in_at ? $p->venue_checked_in_at->format('Y-m-d H:i:s') : '-';
+            $row[] = $statusLabel;
+            $row[] = $verifiedAt ? $verifiedAt->format('Y-m-d H:i:s') : '-';
 
             $sheet1Rows[] = $row;
         }
@@ -139,6 +156,7 @@ class AdminExportController extends Controller
         $sheet2Rows = [];
         $no2 = 1;
         foreach ($completedParticipants as $p) {
+            $modeLabel = strtoupper($p->attendance_mode ?? 'offline');
             $row = [
                 $no2++,
                 $p->ticket_code,
@@ -147,6 +165,7 @@ class AdminExportController extends Controller
                 $p->email ?? '-',
                 $p->campus ?? $p->getCustomValue('campus', '-'),
                 $p->formatted_role,
+                $modeLabel,
                 $p->merchandise_eligible ? 'YA' : 'TIDAK',
                 $p->merchandise_claimed ? 'SUDAH DIAMBIL (' . ($p->merchandise_claimed_at ? $p->merchandise_claimed_at->format('H:i') : '') . ')' : ($p->merchandise_eligible ? 'BELUM DIAMBIL' : '-'),
             ];
@@ -155,9 +174,11 @@ class AdminExportController extends Controller
                 $row[] = $p->getCustomValue($key, '-');
             }
 
+            $verifiedAt = $p->venue_checked_in_at ?? $p->attended_at;
+
             $row[] = $p->created_at ? $p->created_at->format('Y-m-d H:i:s') : '-';
-            $row[] = $p->venue_checked_in_at ? $p->venue_checked_in_at->format('Y-m-d H:i:s') : '-';
-            $row[] = $p->isAttended() ? 'HADIR SESI' : 'BELUM';
+            $row[] = $verifiedAt ? $verifiedAt->format('Y-m-d H:i:s') : '-';
+            $row[] = $p->isAttended() ? "HADIR ({$modeLabel})" : 'BELUM';
             $row[] = $p->attended_at ? $p->attended_at->format('Y-m-d H:i:s') : '-';
 
             $sheet2Rows[] = $row;
