@@ -50,14 +50,11 @@
     <!-- Sidebar Navigation -->
     <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 border-r border-slate-800">
         <!-- Brand Header -->
-        <div class="h-16 px-6 flex items-center justify-between border-b border-slate-800">
+        <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
             <div class="flex items-center space-x-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white font-bold shadow-md">
-                    <i class="fa-solid fa-gear text-base"></i>
-                </div>
-                <div>
-                    <span class="font-black text-white tracking-tight block text-sm">SNMIP 2026</span>
-                    <span class="text-[10px] text-amber-400 font-bold uppercase">Admin Management</span>
+                <div class="flex flex-col">
+                    <span class="font-black text-white tracking-tight text-sm leading-tight">SNMIP <span class="text-amber-400">2026</span></span>
+                    <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest">Admin Management</span>
                 </div>
             </div>
             <!-- Mobile Toggle -->
