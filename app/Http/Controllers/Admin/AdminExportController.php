@@ -41,35 +41,58 @@ class AdminExportController extends Controller
         $query = $event->participants();
 
         $role = $request->query('role');
+        $mode = $request->query('mode');
         $attendance = $request->query('attendance');
         $merchandise = $request->query('merchandise');
         $status = $request->query('status');
         $search = $request->query('q');
+
+        // Filter Mode Kehadiran (Online / Offline)
+        if (!empty($mode) && $mode !== 'all') {
+            if ($mode === 'online') {
+                $query->where('attendance_mode', 'online');
+            } elseif ($mode === 'offline') {
+                $query->where(function ($q) {
+                    $q->where('attendance_mode', 'offline')
+                      ->orWhereNull('attendance_mode');
+                });
+            }
+        }
 
         // Filter Role / VIP
         if (!empty($role) && $role !== 'all') {
             if ($role === 'vip' || $role === 'undangan') {
                 $query->where(function($q) {
                     $q->where('role', 'LIKE', '%undangan%')
-                      ->orWhere('role', 'LIKE', '%vip%');
+                      ->orWhere('role', 'LIKE', '%vip%')
+                      ->orWhere('role', 'LIKE', '%narasumber%')
+                      ->orWhere('role', 'LIKE', '%speaker%');
                 });
             } else {
                 $query->where('role', 'LIKE', "%{$role}%");
             }
         }
 
-        // Filter Attendance
+        // Filter Attendance (Offline Venue OR Online Absensi)
         if (!empty($attendance) && $attendance !== 'all') {
             if (in_array($attendance, ['hadir', 'selesai', 'venue_checked_in'])) {
-                $query->whereIn('status_venue', ['checked_in', 'selesai']);
+                $query->where(function ($q) {
+                    $q->whereIn('status_venue', ['checked_in', 'selesai'])
+                      ->orWhereIn('status_attendance', ['present', 'selesai']);
+                });
             } elseif ($attendance === 'belum' || $attendance === 'venue_unattended') {
-                $query->where('status_venue', 'unattended');
+                $query->where('status_venue', 'unattended')
+                      ->whereNotIn('status_attendance', ['present', 'selesai']);
             }
         } elseif (!empty($status) && $status !== 'all') {
             if ($status === 'venue_checked_in' || $status === 'selesai') {
-                $query->whereIn('status_venue', ['checked_in', 'selesai']);
+                $query->where(function ($q) {
+                    $q->whereIn('status_venue', ['checked_in', 'selesai'])
+                      ->orWhereIn('status_attendance', ['present', 'selesai']);
+                });
             } elseif ($status === 'venue_unattended') {
-                $query->where('status_venue', 'unattended');
+                $query->where('status_venue', 'unattended')
+                      ->whereNotIn('status_attendance', ['present', 'selesai']);
             }
         }
 

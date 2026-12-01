@@ -56,49 +56,60 @@
     <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
         <form action="{{ route('admin.events.participants.index', $event) }}" method="GET" class="space-y-3">
             
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 text-xs">
-                <!-- 1. Role / VIP Filter -->
-                <div class="md:col-span-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs">
+                <!-- 1. Mode Kehadiran Filter (Online / Offline) -->
+                <div class="lg:col-span-2">
+                    <label class="block font-bold text-slate-700 mb-1">
+                        <i class="fa-solid fa-laptop-file mr-1 text-emerald-600"></i> Mode
+                    </label>
+                    <select name="mode" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium focus:outline-none focus:border-[#0f2b5c]">
+                        <option value="all" {{ ($mode ?? 'all') === 'all' ? 'selected' : '' }}>-- Semua Mode --</option>
+                        <option value="offline" {{ ($mode ?? '') === 'offline' ? 'selected' : '' }}>🏢 Offline</option>
+                        <option value="online" {{ ($mode ?? '') === 'online' ? 'selected' : '' }}>💻 Online</option>
+                    </select>
+                </div>
+
+                <!-- 2. Role / VIP Filter -->
+                <div class="lg:col-span-2">
                     <label class="block font-bold text-slate-700 mb-1">
                         <i class="fa-solid fa-user-tag mr-1 text-[#0f2b5c]"></i> Role / Kategori
                     </label>
                     <select name="role" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium focus:outline-none focus:border-[#0f2b5c]">
-                        <option value="all" {{ ($role ?? 'all') === 'all' ? 'selected' : '' }}>-- Semua Role / Status --</option>
+                        <option value="all" {{ ($role ?? 'all') === 'all' ? 'selected' : '' }}>-- Semua Role --</option>
                         <option value="vip" {{ ($role ?? '') === 'vip' || ($role ?? '') === 'undangan' ? 'selected' : '' }}>⭐ Undangan / VIP</option>
-                        <option value="narasumber" {{ ($role ?? '') === 'narasumber' ? 'selected' : '' }}>🎤 Narasumber</option>
                         <option value="panitia" {{ ($role ?? '') === 'panitia' ? 'selected' : '' }}>🛡️ Panitia</option>
                         <option value="peserta" {{ ($role ?? '') === 'peserta' ? 'selected' : '' }}>🎓 Peserta</option>
                     </select>
                 </div>
 
-                <!-- 2. Attendance Filter -->
-                <div class="md:col-span-3">
+                <!-- 3. Attendance Filter -->
+                <div class="lg:col-span-3">
                     <label class="block font-bold text-slate-700 mb-1">
                         <i class="fa-solid fa-clipboard-check mr-1 text-emerald-600"></i> Status Kehadiran
                     </label>
                     <select name="attendance" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium focus:outline-none focus:border-[#0f2b5c]">
                         <option value="all" {{ ($attendance ?? 'all') === 'all' ? 'selected' : '' }}>-- Semua Kehadiran --</option>
-                        <option value="selesai" {{ in_array(($attendance ?? ''), ['selesai', 'hadir', 'venue_checked_in']) ? 'selected' : '' }}>✅ Selesai Hadir (Sudah Scan)</option>
+                        <option value="selesai" {{ in_array(($attendance ?? ''), ['selesai', 'hadir', 'venue_checked_in']) ? 'selected' : '' }}>✅ Sudah Hadir / Absen</option>
                         <option value="belum" {{ in_array(($attendance ?? ''), ['belum', 'venue_unattended']) ? 'selected' : '' }}>⏳ Belum Hadir</option>
                     </select>
                 </div>
 
-                <!-- 3. Merchandise Filter -->
-                <div class="md:col-span-3">
+                <!-- 4. Merchandise Filter -->
+                <div class="lg:col-span-2">
                     <label class="block font-bold text-slate-700 mb-1">
-                        <i class="fa-solid fa-gift mr-1 text-amber-500"></i> Hak Merchandise
+                        <i class="fa-solid fa-gift mr-1 text-amber-500"></i> Merchandise
                     </label>
                     <select name="merchandise" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-medium focus:outline-none focus:border-[#0f2b5c]">
-                        <option value="all" {{ ($merchandise ?? 'all') === 'all' ? 'selected' : '' }}>-- Semua Merchandise --</option>
-                        <option value="dapat" {{ in_array(($merchandise ?? ''), ['dapat', 'eligible', 'ya']) ? 'selected' : '' }}>🎁 Berhak Merchandise (Semua)</option>
+                        <option value="all" {{ ($merchandise ?? 'all') === 'all' ? 'selected' : '' }}>-- Semua --</option>
+                        <option value="dapat" {{ in_array(($merchandise ?? ''), ['dapat', 'eligible', 'ya']) ? 'selected' : '' }}>🎁 Berhak (Semua)</option>
                         <option value="sudah" {{ in_array(($merchandise ?? ''), ['sudah', 'claimed']) ? 'selected' : '' }}>🎁 Sudah Diambil</option>
                         <option value="belum" {{ ($merchandise ?? '') === 'belum' ? 'selected' : '' }}>🎁 Belum Diambil</option>
                         <option value="tidak" {{ ($merchandise ?? '') === 'tidak' ? 'selected' : '' }}>- Tidak Berhak -</option>
                     </select>
                 </div>
 
-                <!-- 4. Search Box -->
-                <div class="md:col-span-3">
+                <!-- 5. Search Box -->
+                <div class="lg:col-span-3">
                     <label class="block font-bold text-slate-700 mb-1">
                         <i class="fa-solid fa-magnifying-glass mr-1 text-slate-500"></i> Cari Nama / Kampus
                     </label>
@@ -119,6 +130,13 @@
                     @php
                         $hasFilter = false;
                     @endphp
+
+                    @if(!empty($mode) && $mode !== 'all')
+                        @php $hasFilter = true; @endphp
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-900 border border-teal-200">
+                            Mode: {{ strtoupper($mode) }}
+                        </span>
+                    @endif
 
                     @if(!empty($role) && $role !== 'all')
                         @php $hasFilter = true; @endphp

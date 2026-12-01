@@ -20,6 +20,7 @@ class AdminParticipantController extends Controller
     public function index(Request $request, Event $event)
     {
         $role = $request->query('role', 'all');
+        $mode = $request->query('mode', 'all');
         $attendance = $request->query('attendance', 'all');
         $merchandise = $request->query('merchandise', 'all');
         $status = $request->query('status', 'all');
@@ -27,30 +28,52 @@ class AdminParticipantController extends Controller
 
         $query = $event->participants()->latest();
 
+        // 0. Filter Mode Kehadiran (Online / Offline)
+        if (!empty($mode) && $mode !== 'all') {
+            if ($mode === 'online') {
+                $query->where('attendance_mode', 'online');
+            } elseif ($mode === 'offline') {
+                $query->where(function ($q) {
+                    $q->where('attendance_mode', 'offline')
+                      ->orWhereNull('attendance_mode');
+                });
+            }
+        }
+
         // 1. Filter Role / VIP
         if (!empty($role) && $role !== 'all') {
             if ($role === 'vip' || $role === 'undangan') {
                 $query->where(function($q) {
                     $q->where('role', 'LIKE', '%undangan%')
-                      ->orWhere('role', 'LIKE', '%vip%');
+                      ->orWhere('role', 'LIKE', '%vip%')
+                      ->orWhere('role', 'LIKE', '%narasumber%')
+                      ->orWhere('role', 'LIKE', '%speaker%');
                 });
             } else {
                 $query->where('role', 'LIKE', "%{$role}%");
             }
         }
 
-        // 2. Filter Attendance / Kehadiran
+        // 2. Filter Attendance / Kehadiran (Offline Venue OR Online Absensi)
         if (!empty($attendance) && $attendance !== 'all') {
             if (in_array($attendance, ['hadir', 'selesai', 'venue_checked_in'])) {
-                $query->whereIn('status_venue', ['checked_in', 'selesai']);
+                $query->where(function ($q) {
+                    $q->whereIn('status_venue', ['checked_in', 'selesai'])
+                      ->orWhereIn('status_attendance', ['present', 'selesai']);
+                });
             } elseif ($attendance === 'belum' || $attendance === 'venue_unattended') {
-                $query->where('status_venue', 'unattended');
+                $query->where('status_venue', 'unattended')
+                      ->whereNotIn('status_attendance', ['present', 'selesai']);
             }
         } elseif (!empty($status) && $status !== 'all') {
             if ($status === 'venue_checked_in' || $status === 'selesai') {
-                $query->whereIn('status_venue', ['checked_in', 'selesai']);
+                $query->where(function ($q) {
+                    $q->whereIn('status_venue', ['checked_in', 'selesai'])
+                      ->orWhereIn('status_attendance', ['present', 'selesai']);
+                });
             } elseif ($status === 'venue_unattended') {
-                $query->where('status_venue', 'unattended');
+                $query->where('status_venue', 'unattended')
+                      ->whereNotIn('status_attendance', ['present', 'selesai']);
             }
         }
 
@@ -90,15 +113,20 @@ class AdminParticipantController extends Controller
 
         $stats = [
             'total' => $event->participants()->count(),
-            'completed' => $event->participants()->whereIn('status_venue', ['checked_in', 'selesai'])->count(),
-            'unattended' => $event->participants()->where('status_venue', 'unattended')->count(),
+            'completed' => $event->participants()->where(function ($q) {
+                $q->whereIn('status_venue', ['checked_in', 'selesai'])
+                  ->orWhereIn('status_attendance', ['present', 'selesai']);
+            })->count(),
+            'unattended' => $event->participants()->where('status_venue', 'unattended')
+                ->whereNotIn('status_attendance', ['present', 'selesai'])
+                ->count(),
             'merchandise_eligible' => $event->participants()->where('merchandise_eligible', true)->count(),
             'merchandise_claimed' => $event->participants()->where('merchandise_claimed', true)->count(),
             'filtered_count' => $participants->total(),
         ];
 
         return view('admin.participants.index', compact(
-            'event', 'participants', 'fields', 'role', 'attendance', 'merchandise', 'status', 'search', 'stats'
+            'event', 'participants', 'fields', 'role', 'mode', 'attendance', 'merchandise', 'status', 'search', 'stats'
         ));
     }
 
