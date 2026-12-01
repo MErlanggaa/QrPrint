@@ -66,7 +66,7 @@ class DatabaseSeeder extends Seeder
                 'label' => 'Status / Kategori Kehadiran',
                 'field_name' => 'role',
                 'field_type' => 'select',
-                'options' => 'Peserta, Panitia, Undangan, Narasumber',
+                'options' => 'Peserta, Panitia, Undangan',
                 'is_required' => true,
                 'placeholder' => 'Pilih Status Kehadiran',
                 'order_index' => 2,
