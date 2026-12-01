@@ -77,11 +77,6 @@
                         <a href="{{ route('admin.dashboard') }}" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0f2b5c] hover:bg-[#1b4d89] text-white transition flex items-center ml-1">
                             <i class="fa-solid fa-gauge mr-1.5"></i> Admin
                         </a>
-                    @else
-                        <span class="h-4 w-px bg-slate-200 mx-2"></span>
-                        <a href="{{ route('login') }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center">
-                            <i class="fa-solid fa-lock mr-1.5 text-slate-400"></i> Panitia Login
-                        </a>
                     @endauth
                 </div>
 
@@ -101,8 +96,6 @@
             @auth
                 <a href="{{ route('panitia.scan-venue') }}" class="block px-3 py-2 rounded-lg font-bold text-amber-900 bg-amber-50">Scanner Barcode Meja Registrasi</a>
                 <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg font-bold text-white bg-[#0f2b5c]">Panel Admin</a>
-            @else
-                <a href="{{ route('login') }}" class="block px-3 py-2 rounded-lg text-slate-500 hover:bg-slate-50">Panitia Login</a>
             @endauth
         </div>
     </nav>
