@@ -50,6 +50,7 @@ class RegistrationTicketMail extends Mailable
     {
         return new Content(
             view: 'emails.ticket_registration',
+            text: 'emails.ticket_registration_plain',
             with: [
                 'participant' => $this->participant,
                 'event' => $this->event,
