@@ -55,7 +55,7 @@ class RegistrationTicketMail extends Mailable
                 'participant' => $this->participant,
                 'event' => $this->event,
                 'template' => $this->event->resolved_email_template,
-                'qrUrl' => 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&margin=10&data=' . urlencode($this->participant->ticket_code),
+                'qrUrl' => 'https://quickchart.io/qr?size=250&margin=2&text=' . urlencode($this->participant->ticket_code),
                 'ticketUrl' => route('public.ticket', [
                     'slug' => $this->event->slug,
                     'ticket_code' => $this->participant->ticket_code

@@ -9,14 +9,9 @@
     $instructions = $template['instructions'] ?? "1. Tunjukkan barcode ini di Meja Registrasi (Auditorium MNC University).\n2. Panitia akan men-scan barcode untuk mencetak Stiker ID Card (80x40 mm) Anda.\n3. Status kehadiran Anda otomatis berubah menjadi Selesai.";
     $footerText = $template['footer_text'] ?? "Politeknik APP Jakarta • MNC University\nDidukung oleh Multimedia Nusantara Polytechnic & UNIBI";
 
-    // Embed inline image data directly into email so Gmail displays it without needing localhost/external URLs
-    $headerImgSrc = isset($message) && file_exists(public_path('images/badge_header.png'))
-        ? $message->embedData(file_get_contents(public_path('images/badge_header.png')), 'badge_header.png', 'image/png')
-        : asset('images/badge_header.png');
-
-    $footerImgSrc = isset($message) && file_exists(public_path('images/badge_footer.png'))
-        ? $message->embedData(file_get_contents(public_path('images/badge_footer.png')), 'badge_footer.png', 'image/png')
-        : asset('images/badge_footer.png');
+    // Gunakan URL HTTPS publik agar email ringan (tidak dianggap spam karena lampiran besar)
+    $headerImgSrc = asset('images/badge_header.png');
+    $footerImgSrc = asset('images/badge_footer.png');
 @endphp
 <!DOCTYPE html>
 <html lang="id">
