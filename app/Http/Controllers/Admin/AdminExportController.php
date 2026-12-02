@@ -25,14 +25,14 @@ class AdminExportController extends Controller
 
         // Sheet 1 Headers: Data Tamu & Peserta
         $sheet1Headers = array_merge(
-            ['No', 'Kode Tiket', 'Nomor Barcode', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Mode Kehadiran', 'Hak Merchandise', 'Status Ambil Merchandise'],
+            ['No', 'Kode Tiket', 'Nomor Barcode', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Mode Kehadiran', 'Breakout Room', 'Nomor Artikel', 'Hak Merchandise', 'Status Ambil Merchandise'],
             $dynamicHeaders,
             ['Waktu Registrasi', 'Status Kehadiran', 'Waktu Verifikasi']
         );
 
         // Sheet 2 Headers: Selesai Hadir
         $sheet2Headers = array_merge(
-            ['No', 'Kode Tiket', 'Nomor Barcode (Stiker)', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Mode Kehadiran', 'Hak Merchandise', 'Status Ambil Merchandise'],
+            ['No', 'Kode Tiket', 'Nomor Barcode (Stiker)', 'Nama Lengkap', 'Alamat Email', 'Asal Kampus / Instansi', 'Status / Role', 'Mode Kehadiran', 'Breakout Room', 'Nomor Artikel', 'Hak Merchandise', 'Status Ambil Merchandise'],
             $dynamicHeaders,
             ['Waktu Registrasi', 'Waktu Selesai Verifikasi', 'Status Absensi Sesi', 'Waktu Sesi']
         );
@@ -151,6 +151,8 @@ class AdminExportController extends Controller
                 $p->campus ?? $p->getCustomValue('campus', '-'),
                 $p->formatted_role,
                 $modeLabel,
+                $p->breakout_room ?? '-',
+                $p->article_number ?? '-',
                 $p->merchandise_eligible ? 'YA' : 'TIDAK',
                 $p->merchandise_claimed ? 'SUDAH DIAMBIL (' . ($p->merchandise_claimed_at ? $p->merchandise_claimed_at->format('H:i') : '') . ')' : ($p->merchandise_eligible ? 'BELUM DIAMBIL' : '-'),
             ];
@@ -189,6 +191,8 @@ class AdminExportController extends Controller
                 $p->campus ?? $p->getCustomValue('campus', '-'),
                 $p->formatted_role,
                 $modeLabel,
+                $p->breakout_room ?? '-',
+                $p->article_number ?? '-',
                 $p->merchandise_eligible ? 'YA' : 'TIDAK',
                 $p->merchandise_claimed ? 'SUDAH DIAMBIL (' . ($p->merchandise_claimed_at ? $p->merchandise_claimed_at->format('H:i') : '') . ')' : ($p->merchandise_eligible ? 'BELUM DIAMBIL' : '-'),
             ];

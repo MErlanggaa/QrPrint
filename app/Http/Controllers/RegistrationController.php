@@ -262,7 +262,7 @@ class RegistrationController extends Controller
     }
 
     /**
-     * Process Online Self Check-in (Email + Ticket Code + 1-Device Lock).
+     * Process Online Self Check-in (Nama, Email, Asal, Breakout Room, Nomor Artikel + 1-Device Lock).
      */
     public function processOnlineCheckin(Request $request, string $slug)
     {
@@ -278,46 +278,77 @@ class RegistrationController extends Controller
         }
 
         $validated = $request->validate([
-            'email' => ['required', 'email'],
-            'ticket_code' => ['required', 'string'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'campus' => ['required', 'string', 'max:255'],
+            'breakout_room' => ['required', 'string', 'max:100'],
+            'article_number' => ['required', 'string', 'max:100'],
         ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
-            'ticket_code.required' => 'Kode Tiket wajib diisi (lihat di email e-tiket Anda).',
+            'campus.required' => 'Asal kampus / instansi wajib diisi.',
+            'breakout_room.required' => 'Breakout room wajib diisi.',
+            'article_number.required' => 'Nomor artikel wajib diisi.',
         ]);
 
+        $cleanName = trim($validated['name']);
         $cleanEmail = strtolower(trim($validated['email']));
-        $cleanTicket = strtoupper(trim($validated['ticket_code']));
+        $cleanCampus = trim($validated['campus']);
+        $cleanRoom = trim($validated['breakout_room']);
+        $cleanArticle = trim($validated['article_number']);
 
-        // 1. Device Lock check via cookie
+        // 1. Find existing participant by email in this event
+        $participant = Participant::where('event_id', $event->id)
+            ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanEmail])
+            ->first();
+
+        // 2. Device Lock check via cookie
         $cookieKey = 'online_checkin_event_' . $event->id;
         $existingDeviceTicket = $request->cookie($cookieKey);
-        if ($existingDeviceTicket && strtoupper($existingDeviceTicket) !== $cleanTicket) {
+        if ($existingDeviceTicket && (!$participant || strtoupper($existingDeviceTicket) !== strtoupper($participant->ticket_code))) {
             return back()->withInput()->with('error', 'Perangkat ini sudah digunakan untuk absensi online peserta lain (1 perangkat = 1 absen).');
         }
 
-        // 2. Match Email + Ticket Code / Barcode Number
-        $participant = Participant::where('event_id', $event->id)
-            ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanEmail])
-            ->where(function ($q) use ($cleanTicket) {
-                $q->whereRaw('UPPER(TRIM(ticket_code)) = ?', [$cleanTicket])
-                  ->orWhere('barcode_number', $cleanTicket);
-            })
-            ->first();
-
-        if (!$participant) {
-            return back()->withInput()->with('error', 'Kombinasi Email dan Kode Tiket tidak cocok atau belum terdaftar. Pastikan Anda menggunakan Email & Kode Tiket (TKT-...) dari inbox email Anda.');
-        }
-
         // 3. Check if already checked in offline at venue
-        if ($participant->isCompleted()) {
+        if ($participant && $participant->isCompleted()) {
             return back()->withInput()->with('error', 'Anda sudah tercatat hadir secara Offline di lokasi acara.');
         }
 
-        // 4. Mark attendance as present (Online) if not yet attended
-        if (!$participant->isAttended()) {
+        if ($participant) {
             $participant->update([
+                'name' => $cleanName,
+                'campus' => $cleanCampus,
                 'attendance_mode' => 'online',
+                'breakout_room' => $cleanRoom,
+                'article_number' => $cleanArticle,
+                'status_attendance' => 'present',
+                'attended_at' => $participant->attended_at ?? now(),
+            ]);
+        } else {
+            $slugPrefix = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $event->slug), 0, 5));
+            do {
+                $ticketCode = 'TKT-' . $slugPrefix . '-' . strtoupper(Str::random(6));
+            } while (Participant::where('ticket_code', $ticketCode)->exists());
+
+            do {
+                $barcodeNumber = date('ymd') . rand(1000, 9999);
+            } while (Participant::where('barcode_number', $barcodeNumber)->exists());
+
+            $participant = Participant::create([
+                'event_id' => $event->id,
+                'ticket_code' => $ticketCode,
+                'barcode_number' => $barcodeNumber,
+                'name' => $cleanName,
+                'email' => $cleanEmail,
+                'campus' => $cleanCampus,
+                'role' => 'Peserta',
+                'attendance_mode' => 'online',
+                'breakout_room' => $cleanRoom,
+                'article_number' => $cleanArticle,
+                'merchandise_eligible' => false,
+                'merchandise_claimed' => false,
+                'status_venue' => 'unattended',
                 'status_attendance' => 'present',
                 'attended_at' => now(),
             ]);

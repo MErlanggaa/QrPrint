@@ -19,6 +19,8 @@ class Participant extends Model
         'campus',
         'role',
         'attendance_mode',
+        'breakout_room',
+        'article_number',
         'merchandise_eligible',
         'merchandise_claimed',
         'merchandise_claimed_at',

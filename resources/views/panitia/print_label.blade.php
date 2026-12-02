@@ -199,24 +199,41 @@
 <body>
 
 @php
+    $showBarcode = (bool) ($config['show_barcode'] ?? true);
+    $alignment   = ($config['alignment'] ?? 'left') === 'center' ? 'center' : 'left';
+
+    $baseNameMm = match($config['font_size'] ?? 'normal') {
+        'small'  => 3.6,
+        'large'  => 5.5,
+        'xlarge' => 6.5,
+        default  => 4.6,
+    };
     $nameLen = mb_strlen($participant->name);
-    $nameSize = '4.6mm';
     if ($nameLen > 40) {
-        $nameSize = '2.7mm';
+        $nameSize = min($baseNameMm, 2.7) . 'mm';
     } elseif ($nameLen > 28) {
-        $nameSize = '3.3mm';
+        $nameSize = min($baseNameMm, 3.3) . 'mm';
     } elseif ($nameLen > 20) {
-        $nameSize = '3.9mm';
+        $nameSize = min($baseNameMm, 3.9) . 'mm';
+    } else {
+        $nameSize = $baseNameMm . 'mm';
     }
 
+    $baseCampusMm = match($config['campus_font_size'] ?? 'normal') {
+        'small'  => 2.5,
+        'large'  => 3.8,
+        'xlarge' => 4.5,
+        default  => 3.1,
+    };
     $campusLen = mb_strlen($campus);
-    $campusSize = '3.1mm';
     if ($campusLen > 40) {
-        $campusSize = '2.2mm';
+        $campusSize = min($baseCampusMm, 2.2) . 'mm';
     } elseif ($campusLen > 28) {
-        $campusSize = '2.6mm';
+        $campusSize = min($baseCampusMm, 2.6) . 'mm';
     } elseif ($campusLen > 20) {
-        $campusSize = '2.8mm';
+        $campusSize = min($baseCampusMm, 2.8) . 'mm';
+    } else {
+        $campusSize = $baseCampusMm . 'mm';
     }
 
     // Resolve role label from config
@@ -242,24 +259,26 @@
 
     <!-- 80mm x 40mm Thermal Label Sticker -->
     <div class="thermal-sticker" id="stickerPrintArea">
-        <!-- Kiri: Nama, Asal Kampus, Status / Role (Auto-Fit Tanpa Titik-Titik) -->
-        <div class="left-content" id="leftContentBox">
-            <div class="participant-name" id="nameBox" style="font-size: {{ $nameSize }};" title="{{ $participant->name }}">
+        <!-- Teks: Nama, Asal Kampus, Status / Role (Auto-Fit Tanpa Titik-Titik) -->
+        <div class="left-content" id="leftContentBox" style="text-align: {{ $alignment }}; align-items: {{ $alignment === 'center' ? 'center' : 'flex-start' }}; padding-right: {{ ($showBarcode && $alignment === 'left') ? '2.5mm' : '0' }};">
+            <div class="participant-name" id="nameBox" style="font-size: {{ $nameSize }}; width: 100%;" title="{{ $participant->name }}">
                 {{ $participant->name }}
             </div>
-            <div class="participant-campus" id="campusBox" style="font-size: {{ $campusSize }};" title="{{ $campus }}">
+            <div class="participant-campus" id="campusBox" style="font-size: {{ $campusSize }}; width: 100%;" title="{{ $campus }}">
                 {{ $campus }}
             </div>
-            <div class="role-badge-row">
+            <div class="role-badge-row" style="justify-content: {{ $alignment === 'center' ? 'center' : 'flex-start' }}; width: 100%;">
                 <span class="participant-role" style="font-size: {{ $roleFontSize }};">{{ $printedRole }}</span>
             </div>
         </div>
 
+        @if($showBarcode)
         <!-- Pojok Kanan: Barcode / QR Code Kecil -->
         <div class="right-corner-barcode">
             <div id="smallQrBox" class="small-qr-box"></div>
             <div class="barcode-number-text">{{ $participant->barcode_number }}</div>
         </div>
+        @endif
     </div>
 
     <!-- Screen Preview Controls -->

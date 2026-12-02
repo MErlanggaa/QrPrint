@@ -1,56 +1,56 @@
-@extends('layouts.admin')
+    @extends('layouts.admin')
 
-@section('title', 'Data Tamu & Peserta - ' . $event->title)
-@section('page_title', 'Data Tamu & Peserta: ' . $event->title)
+    @section('title', 'Data Tamu & Peserta - ' . $event->title)
+    @section('page_title', 'Data Tamu & Peserta: ' . $event->title)
 
-@section('top_actions')
-    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-        <!-- Tambah Peserta Manual Button -->
-        <button type="button" onclick="openCreateModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-[#0f2b5c] hover:bg-[#1b4d89] text-white font-semibold text-[11px] sm:text-xs transition flex items-center cursor-pointer shadow-xs">
-            <i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i> Tambah Tamu
-        </button>
+    @section('top_actions')
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <!-- Tambah Peserta Manual Button -->
+            <button type="button" onclick="openCreateModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-[#0f2b5c] hover:bg-[#1b4d89] text-white font-semibold text-[11px] sm:text-xs transition flex items-center cursor-pointer shadow-xs">
+                <i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i> Tambah Tamu
+            </button>
 
-        <!-- Upload Excel Button -->
-        <button type="button" onclick="document.getElementById('uploadExcelModal').classList.remove('hidden')" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] sm:text-xs transition flex items-center cursor-pointer shadow-xs">
-            <i class="fa-solid fa-file-arrow-up mr-1.5 text-amber-400"></i> Upload Excel
-        </button>
+            <!-- Upload Excel Button -->
+            <button type="button" onclick="document.getElementById('uploadExcelModal').classList.remove('hidden')" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] sm:text-xs transition flex items-center cursor-pointer shadow-xs">
+                <i class="fa-solid fa-file-arrow-up mr-1.5 text-amber-400"></i> Upload Excel
+            </button>
 
-        <!-- Filter-Aware 2-Sheet Excel Download Button -->
-        <a href="{{ route('admin.events.export-excel', array_merge(['event' => $event->id], request()->query())) }}" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-[11px] sm:text-xs transition flex items-center shadow-xs" title="Download Excel 2 Sheet sesuai filter yang sedang aktif">
-            <i class="fa-solid fa-file-excel mr-1.5 text-emerald-200"></i> Download Excel ({{ $stats['filtered_count'] }})
-        </a>
-    </div>
-@endsection
-
-@section('content')
-<div class="space-y-5">
-
-    <!-- Overview Stats Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200">
-            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Pendaftar</div>
-            <div class="text-2xl font-bold text-slate-900 mt-1">{{ $stats['total'] }}</div>
-            <div class="text-[11px] text-blue-700 font-medium mt-0.5">Sheet 1 Excel (Semua Data)</div>
+            <!-- Filter-Aware 2-Sheet Excel Download Button -->
+            <a href="{{ route('admin.events.export-excel', array_merge(['event' => $event->id], request()->query())) }}" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-[11px] sm:text-xs transition flex items-center shadow-xs" title="Download Excel 2 Sheet sesuai filter yang sedang aktif">
+                <i class="fa-solid fa-file-excel mr-1.5 text-emerald-200"></i> Download Excel ({{ $stats['filtered_count'] }})
+            </a>
         </div>
+    @endsection
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200">
-            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Selesai Hadir</div>
-            <div class="text-2xl font-bold text-emerald-700 mt-1">{{ $stats['completed'] }}</div>
-            <div class="text-[11px] text-emerald-700 font-medium mt-0.5">Sheet 2 Excel (Sudah Scan)</div>
-        </div>
+    @section('content')
+    <div class="space-y-5">
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200">
-            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Belum Hadir</div>
-            <div class="text-2xl font-bold text-amber-700 mt-1">{{ $stats['unattended'] }}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Menunggu scan barcode</div>
-        </div>
+        <!-- Overview Stats Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Pendaftar</div>
+                <div class="text-2xl font-bold text-slate-900 mt-1">{{ $stats['total'] }}</div>
+                <div class="text-[11px] text-blue-700 font-medium mt-0.5">Sheet 1 Excel (Semua Data)</div>
+            </div>
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200">
-            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Hak Merchandise</div>
-            <div class="text-2xl font-bold text-slate-800 mt-1">{{ $stats['merchandise_eligible'] }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['merchandise_claimed'] }} sudah diambil</div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Selesai Hadir</div>
+                <div class="text-2xl font-bold text-emerald-700 mt-1">{{ $stats['completed'] }}</div>
+                <div class="text-[11px] text-emerald-700 font-medium mt-0.5">Sheet 2 Excel (Sudah Scan)</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Belum Hadir</div>
+                <div class="text-2xl font-bold text-amber-700 mt-1">{{ $stats['unattended'] }}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Menunggu scan barcode</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Hak Merchandise</div>
+                <div class="text-2xl font-bold text-slate-800 mt-1">{{ $stats['merchandise_eligible'] }}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">{{ $stats['merchandise_claimed'] }} sudah diambil</div>
+            </div>
         </div>
-    </div>
 
     <!-- Filter & Search Toolbar (Multi-Dimensional) -->
     <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
@@ -121,15 +121,14 @@
                         </button>
                     </div>
                 </div>
-            </div>
 
-            <!-- Active Filter Badges & Reset -->
-            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-slate-500 font-medium">Filter Aktif:</span>
-                    @php
-                        $hasFilter = false;
-                    @endphp
+                <!-- Active Filter Badges & Reset -->
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-slate-500 font-medium">Filter Aktif:</span>
+                        @php
+                            $hasFilter = false;
+                        @endphp
 
                     @if(!empty($mode) && $mode !== 'all')
                         @php $hasFilter = true; @endphp
@@ -138,59 +137,59 @@
                         </span>
                     @endif
 
-                    @if(!empty($role) && $role !== 'all')
-                        @php $hasFilter = true; @endphp
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900 border border-blue-200">
-                            Role: {{ strtoupper($role) }}
-                        </span>
-                    @endif
+                        @if(!empty($role) && $role !== 'all')
+                            @php $hasFilter = true; @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900 border border-blue-200">
+                                Role: {{ strtoupper($role) }}
+                            </span>
+                        @endif
 
-                    @if(!empty($attendance) && $attendance !== 'all')
-                        @php $hasFilter = true; @endphp
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
-                            Kehadiran: {{ $attendance === 'selesai' ? 'SELESAI HADIR' : 'BELUM HADIR' }}
-                        </span>
-                    @endif
+                        @if(!empty($attendance) && $attendance !== 'all')
+                            @php $hasFilter = true; @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                                Kehadiran: {{ $attendance === 'selesai' ? 'SELESAI HADIR' : 'BELUM HADIR' }}
+                            </span>
+                        @endif
 
-                    @if(!empty($merchandise) && $merchandise !== 'all')
-                        @php $hasFilter = true; @endphp
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                            Merchandise: {{ strtoupper($merchandise) }}
-                        </span>
-                    @endif
+                        @if(!empty($merchandise) && $merchandise !== 'all')
+                            @php $hasFilter = true; @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                                Merchandise: {{ strtoupper($merchandise) }}
+                            </span>
+                        @endif
 
-                    @if(!empty($search))
-                        @php $hasFilter = true; @endphp
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800">
-                            Cari: "{{ $search }}"
-                        </span>
-                    @endif
+                        @if(!empty($search))
+                            @php $hasFilter = true; @endphp
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800">
+                                Cari: "{{ $search }}"
+                            </span>
+                        @endif
 
-                    @if(!$hasFilter)
-                        <span class="text-slate-400 italic text-[11px]">Semua data ditampilkan</span>
-                    @else
-                        <a href="{{ route('admin.events.participants.index', $event) }}" class="ml-1 text-rose-600 hover:text-rose-800 font-bold text-[11px] flex items-center">
-                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Semua Filter
+                        @if(!$hasFilter)
+                            <span class="text-slate-400 italic text-[11px]">Semua data ditampilkan</span>
+                        @else
+                            <a href="{{ route('admin.events.participants.index', $event) }}" class="ml-1 text-rose-600 hover:text-rose-800 font-bold text-[11px] flex items-center">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Semua Filter
+                            </a>
+                        @endif
+                    </div>
+
+                    <div class="flex items-center space-x-3 text-xs">
+                        <span class="text-slate-600">
+                            Menampilkan <strong>{{ $stats['filtered_count'] }}</strong> data (Total: {{ $stats['total'] }})
+                        </span>
+                        <a href="{{ route('admin.events.export-excel', array_merge(['event' => $event->id], request()->query())) }}" class="font-bold text-emerald-700 hover:text-emerald-800 flex items-center">
+                            <i class="fa-solid fa-download mr-1"></i> Download Excel Hasil Filter
                         </a>
-                    @endif
+                    </div>
                 </div>
 
-                <div class="flex items-center space-x-3 text-xs">
-                    <span class="text-slate-600">
-                        Menampilkan <strong>{{ $stats['filtered_count'] }}</strong> data (Total: {{ $stats['total'] }})
-                    </span>
-                    <a href="{{ route('admin.events.export-excel', array_merge(['event' => $event->id], request()->query())) }}" class="font-bold text-emerald-700 hover:text-emerald-800 flex items-center">
-                        <i class="fa-solid fa-download mr-1"></i> Download Excel Hasil Filter
-                    </a>
-                </div>
-            </div>
+            </form>
+        </div>
 
-        </form>
-    </div>
-
-    <!-- Participants Table -->
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div class="overflow-x-auto">
+        <!-- Participants Table -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-600 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
@@ -213,6 +212,20 @@
 
                             <td class="py-3 px-4 font-semibold text-slate-800 uppercase">
                                 {{ $p->campus ?? $p->getCustomValue('campus', 'MNC UNIVERSITY') }}
+                                @if(!empty($p->breakout_room) || !empty($p->article_number))
+                                    <div class="mt-1 flex flex-wrap gap-1 normal-case font-medium">
+                                        @if(!empty($p->breakout_room))
+                                            <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px]">
+                                                Room: <strong>{{ $p->breakout_room }}</strong>
+                                            </span>
+                                        @endif
+                                        @if(!empty($p->article_number))
+                                            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px]">
+                                                Artikel: <strong>#{{ $p->article_number }}</strong>
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
 
                             <td class="py-3 px-4 space-y-1">

@@ -18,7 +18,7 @@
                 </span>
                 <h1 class="text-lg sm:text-xl font-black text-slate-900">{{ $event->title }}</h1>
                 <p class="text-xs text-slate-500 mt-1">
-                    Verifikasi kehadiran daring Anda dengan Email & Kode Tiket yang terdaftar.
+                    Isi data kehadiran online Anda di bawah ini dengan lengkap.
                 </p>
             </div>
 
@@ -72,7 +72,10 @@
                         <p class="text-xs font-mono font-bold text-emerald-800 mt-1">{{ $lockedParticipant->ticket_code }}</p>
                     </div>
                     <div class="pt-3 border-t border-emerald-200 text-xs text-emerald-900 space-y-1">
-                        <div><strong>Instansi:</strong> {{ $lockedParticipant->campus ?? '-' }}</div>
+                        <div><strong>Email:</strong> {{ $lockedParticipant->email ?? '-' }}</div>
+                        <div><strong>Asal:</strong> {{ $lockedParticipant->campus ?? '-' }}</div>
+                        <div><strong>Breakout Room:</strong> {{ $lockedParticipant->breakout_room ?? '-' }}</div>
+                        <div><strong>Nomor Artikel:</strong> {{ $lockedParticipant->article_number ?? '-' }}</div>
                         <div><strong>Waktu Absen:</strong> {{ $lockedParticipant->attended_at?->translatedFormat('d F Y, H:i:s') ?? now()->translatedFormat('d F Y, H:i:s') }} WIB</div>
                     </div>
                     <div class="p-2.5 rounded-lg bg-white/80 border border-emerald-200 text-[11px] text-emerald-800 font-medium">
@@ -97,8 +100,17 @@
                     <input type="hidden" name="token" value="{{ $token }}">
 
                     <div>
+                        <label for="name" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                            Nama Lengkap <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" name="name" id="name" value="{{ old('name') }}" required
+                            placeholder="Contoh: Cahaya"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#0f2b5c] focus:ring-1 focus:ring-[#0f2b5c] text-sm text-slate-900 focus:outline-none">
+                    </div>
+
+                    <div>
                         <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                            Email Terdaftar <span class="text-rose-500">*</span>
+                            Email <span class="text-rose-500">*</span>
                         </label>
                         <input type="email" name="email" id="email" value="{{ old('email') }}" required
                             placeholder="nama@gmail.com"
@@ -106,15 +118,32 @@
                     </div>
 
                     <div>
-                        <label for="ticket_code" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                            Kode Tiket (Dari Email) <span class="text-rose-500">*</span>
+                        <label for="campus" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                            Asal Kampus / Instansi <span class="text-rose-500">*</span>
                         </label>
-                        <input type="text" name="ticket_code" id="ticket_code" value="{{ old('ticket_code') }}" required
-                            placeholder="Contoh: TKT-SNMIP-XXXXXX"
-                            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#0f2b5c] focus:ring-1 focus:ring-[#0f2b5c] text-sm font-mono uppercase text-slate-900 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">
-                            Cek email e-tiket Anda untuk melihat Kode Tiket pribadi Anda.
-                        </p>
+                        <input type="text" name="campus" id="campus" value="{{ old('campus') }}" required
+                            placeholder="Contoh: MNC University"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#0f2b5c] focus:ring-1 focus:ring-[#0f2b5c] text-sm text-slate-900 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="breakout_room" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                                Breakout Room <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" name="breakout_room" id="breakout_room" value="{{ old('breakout_room') }}" required
+                                placeholder="Contoh: Cahaya / Room 1"
+                                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#0f2b5c] focus:ring-1 focus:ring-[#0f2b5c] text-sm text-slate-900 focus:outline-none">
+                        </div>
+
+                        <div>
+                            <label for="article_number" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
+                                Nomor Artikel <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" name="article_number" id="article_number" value="{{ old('article_number') }}" required
+                                placeholder="Contoh: 20"
+                                class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#0f2b5c] focus:ring-1 focus:ring-[#0f2b5c] text-sm text-slate-900 focus:outline-none">
+                        </div>
                     </div>
 
                     <button type="submit" class="w-full py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition cursor-pointer shadow-sm flex items-center justify-center">
@@ -124,7 +153,7 @@
                     <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-start space-x-2">
                         <i class="fa-solid fa-shield-halved text-slate-400 mt-0.5 shrink-0"></i>
                         <span>
-                            <strong>Keamanan:</strong> Memerlukan kombinasi Email & Kode Tiket pribadi. 1 perangkat hanya dapat melakukan 1 kali absensi.
+                            <strong>Keamanan:</strong> 1 perangkat hanya dapat melakukan 1 kali absensi online.
                         </span>
                     </div>
                 </form>

@@ -90,7 +90,7 @@
                         <i class="fa-solid fa-shield-halved mr-1.5 text-amber-600"></i> Proteksi Anti Titip Absen Aktif:
                     </div>
                     <ul class="list-disc pl-4 space-y-1 text-[11px] leading-relaxed">
-                        <li>Peserta wajib memasukkan <strong>Email + Kode Tiket (`TKT-...`)</strong> yang dikirim ke email masing-masing.</li>
+                        <li>Peserta mengisi <strong>Nama, Email, Asal, Breakout Room, dan Nomor Artikel</strong> saat absensi online.</li>
                         <li><strong>1 Perangkat = 1 Absen:</strong> Setelah berhasil absen, browser/HP peserta dikunci dan tidak bisa mengabsenkan nama teman lain.</li>
                         <li>QR Code hanya berlaku saat status <strong>SEDANG DIBUKA</strong>.</li>
                     </ul>
