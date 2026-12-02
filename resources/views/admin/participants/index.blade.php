@@ -121,8 +121,9 @@
                         </button>
                     </div>
                 </div>
+            </div>
 
-                <!-- Active Filter Badges & Reset -->
+            <!-- Active Filter Badges & Reset -->
                 <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="text-slate-500 font-medium">Filter Aktif:</span>
