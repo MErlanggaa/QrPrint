@@ -58,11 +58,10 @@ class RegistrationController extends Controller
             return back()->with('error', 'Pendaftaran untuk kegiatan ini sudah ditutup.');
         }
 
-        // Base validation rules: Nama, Email, and Mode Kehadiran are compulsory core fields
+        // Base validation rules: Nama and Email are compulsory core fields
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
-            'attendance_mode' => ['required', 'in:offline,online'],
         ];
 
         // Dynamic validation rules from event fields
@@ -91,8 +90,6 @@ class RegistrationController extends Controller
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi untuk pengiriman barcode tiket.',
             'email.email' => 'Format alamat email tidak valid.',
-            'attendance_mode.required' => 'Pilih mode kehadiran (Offline atau Online).',
-            'attendance_mode.in' => 'Mode kehadiran tidak valid.',
         ]);
 
         $cleanEmail = strtolower(trim($validated['email']));
@@ -117,7 +114,7 @@ class RegistrationController extends Controller
             // link this email to them and send their barcode (preserving their role & merchandise!)
             if (empty($existingName->email)) {
                 $existingName->email = $cleanEmail;
-                $existingName->attendance_mode = $validated['attendance_mode'];
+                $existingName->attendance_mode = 'offline';
                 if (!empty($campus) && $existingName->campus === 'MNC UNIVERSITY') {
                     $existingName->campus = $campus;
                 }
@@ -174,7 +171,7 @@ class RegistrationController extends Controller
             'email' => $cleanEmail,
             'campus' => $campus,
             'role' => $role,
-            'attendance_mode' => $validated['attendance_mode'],
+            'attendance_mode' => 'offline',
             'merchandise_eligible' => false,
             'merchandise_claimed' => false,
             'custom_data' => $customData,
